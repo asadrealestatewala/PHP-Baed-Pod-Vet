@@ -628,9 +628,6 @@ INSERT INTO clinic_settings (id, clinic_name, brand_color) VALUES (1, 'PodVet Cl
 ON DUPLICATE KEY UPDATE clinic_name = VALUES(clinic_name), brand_color = VALUES(brand_color);
 
 -- Default admin user (node-bcrypt password: admin123)
-INSERT INTO users (name, username, email, password, role, clinic_id) VALUES
-('Admin', 'admin', 'admin@podvet.local', '$2b$10$yWrBrWrfu9d0PrtIvh9rT.KBG8CPmoPOQyb.IxYYlIX7vtgcR/iuG', 'OWNER', 1)
-ON DUPLICATE KEY UPDATE username = VALUES(username);
 
 INSERT INTO branches (branch_name, is_active)
 SELECT 'Main Branch', 1

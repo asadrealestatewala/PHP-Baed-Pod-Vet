@@ -49,6 +49,83 @@ final class Db
         return self::$pdo;
     }
 
+    /** Business tables that belong to one clinic and get a clinic_id column. */
+    const TENANT_TABLES = array(
+        'clinic_settings', 'branches', 'clients', 'pets', 'employees', 'services', 'products',
+        'vendors', 'vendor_settlements', 'vendor_purchases', 'vendor_purchase_items', 'coupons',
+        'expense_categories', 'expenses', 'appointments', 'appointment_services',
+        'appointment_products', 'billing', 'billing_items', 'soap_notes', 'vaccinations',
+        'dewormings', 'prescriptions', 'prescription_medications', 'lab_test_results',
+        'procedures', 'procedure_materials', 'body_weight_records', 'lab_reports', 'reminders',
+        'forms', 'form_pages', 'cage_types', 'cage_units', 'boarding_settings', 'boarding_stays',
+        'boarding_care_log', 'boarding_medications', 'notifications', 'client_accounts',
+    );
+
+    const SCHEMA_VERSION = 1;
+
+    /**
+     * One-time upgrade of an existing database:
+     *  - adds clinic_id to every business table so clinics stop sharing data
+     *    (rows that already exist stay with clinic 1, the original clinic);
+     *  - links each clinic_settings row to its clinic;
+     *  - adds the two columns the SQLite conversion had mangled
+     *    (expenses.date, boarding_medications.interval_minutes).
+     */
+    public static function migrate()
+    {
+        static $done = false;
+        if ($done) {
+            return;
+        }
+        $pdo = self::pdo();
+        $pdo->exec('CREATE TABLE IF NOT EXISTS pv_meta (meta_key VARCHAR(64) PRIMARY KEY, meta_value VARCHAR(255))');
+        $row = self::one('SELECT meta_value FROM pv_meta WHERE meta_key = ?', array('schema_version'));
+        if ($row !== null && (int) $row['meta_value'] >= self::SCHEMA_VERSION) {
+            $done = true;
+            return;
+        }
+        $existing = self::tableNames();
+        if (!in_array('users', $existing, true)) {
+            return; // Not installed yet; install.php runs this again afterwards.
+        }
+        foreach (self::TENANT_TABLES as $table) {
+            if (!in_array($table, $existing, true) || in_array('clinic_id', self::columns($table), true)) {
+                continue;
+            }
+            if ($table === 'clinic_settings') {
+                $pdo->exec('ALTER TABLE `clinic_settings` ADD COLUMN clinic_id INTEGER');
+                $pdo->exec('UPDATE `clinic_settings` SET clinic_id = id WHERE clinic_id IS NULL');
+            } else {
+                $pdo->exec('ALTER TABLE `'.$table.'` ADD COLUMN clinic_id INTEGER DEFAULT 1');
+            }
+            unset(self::$columns[$table]);
+        }
+        $extra = array(
+            'expenses' => array('date', 'TEXT'),
+            'boarding_medications' => array('interval_minutes', 'INTEGER'),
+        );
+        foreach ($extra as $table => $col) {
+            if (in_array($table, $existing, true) && !in_array($col[0], self::columns($table), true)) {
+                $pdo->exec('ALTER TABLE `'.$table.'` ADD COLUMN `'.$col[0].'` '.$col[1]);
+                unset(self::$columns[$table]);
+            }
+        }
+        if ($row === null) {
+            self::run('INSERT INTO pv_meta (meta_key, meta_value) VALUES (?, ?)', array('schema_version', (string) self::SCHEMA_VERSION));
+        } else {
+            self::run('UPDATE pv_meta SET meta_value = ? WHERE meta_key = ?', array((string) self::SCHEMA_VERSION, 'schema_version'));
+        }
+        $done = true;
+    }
+
+    public static function tableNames()
+    {
+        if (self::isSqlite()) {
+            return array_column(self::all("SELECT name FROM sqlite_master WHERE type = 'table'"), 'name');
+        }
+        return array_map('current', self::all('SHOW TABLES'));
+    }
+
     public static function isSqlite()
     {
         $c = require dirname(__DIR__).'/config.php';

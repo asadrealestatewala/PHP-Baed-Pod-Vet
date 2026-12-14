@@ -239,7 +239,10 @@
         window.removeEventListener('focus', onFocus);
         var file = input.files && input.files[0];
         if (!file) return resolve(null);
-        fetch('/web-upload', { method: 'POST', headers: { 'X-Filename': encodeURIComponent(file.name) }, body: file })
+        var upHeaders = { 'X-Filename': encodeURIComponent(file.name) };
+        var upSess = __loadSession();
+        if (upSess && upSess.tokens && upSess.tokens.accessToken) upHeaders['X-Session-Token'] = upSess.tokens.accessToken;
+        fetch('/web-upload', { method: 'POST', headers: upHeaders, body: file })
           .then(function (r) { return r.json(); })
           .then(function (j) { return j.ok ? resolve({ path: j.path, name: j.fileName }) : resolve(null); })
           .catch(function () { resolve(null); });
