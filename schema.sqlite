@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS expenses (
     name TEXT NOT NULL,
     category_id INTEGER,
     amount REAL DEFAULT 0,
-    TEXT TEXT,
+    date TEXT,
     notes TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES expense_categories(id) ON DELETE SET NULL
@@ -571,7 +571,7 @@ CREATE TABLE IF NOT EXISTS boarding_medications (
     stay_id INTEGER NOT NULL,
     drug_name TEXT,
     dose TEXT,
-    INTEGER erval_minutes INTEGER,
+    interval_minutes INTEGER,
     product_id INTEGER,
     quantity REAL DEFAULT 0,
     price REAL DEFAULT 0,
@@ -584,9 +584,6 @@ CREATE TABLE IF NOT EXISTS boarding_medications (
 INSERT INTO clinics (id, clinic_name, slug) VALUES (1, 'PodVet Clinic', 'podvet');
 
 INSERT INTO clinic_settings (id, clinic_name, brand_color) VALUES (1, 'PodVet Clinic', '#92CAED');
-
-INSERT INTO users (name, username, email, password, role, clinic_id) VALUES
-('Admin', 'admin', 'admin@podvet.local', '$2b$10$yWrBrWrfu9d0PrtIvh9rT.KBG8CPmoPOQyb.IxYYlIX7vtgcR/iuG', 'OWNER', 1);
 
 INSERT INTO branches (branch_name, is_active)
 SELECT 'Main Branch', 1

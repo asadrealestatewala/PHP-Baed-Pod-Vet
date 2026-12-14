@@ -31,6 +31,11 @@
   function api(path, opts) {
     opts = opts || {};
     var t = token();
+    if (!t) {
+      // Nobody is signed in yet (login screen): skip the call instead of collecting 401s.
+      var e0 = new Error('Not signed in'); e0.status = 401;
+      return Promise.reject(e0);
+    }
     var headers = { 'Content-Type': 'application/json' };
     if (t) headers.Authorization = 'Bearer ' + t;
     return fetch(path, {
