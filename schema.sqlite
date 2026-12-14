@@ -1,0 +1,672 @@
+PRAGMA foreign_keys = OFF;
+
+CREATE TABLE IF NOT EXISTS clinics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    clinic_name TEXT NOT NULL,
+    slug TEXT DEFAULT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    name TEXT NOT NULL,
+    username TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    role TEXT DEFAULT 'USER',
+    phone_number TEXT,
+    clinic_id INTEGER DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    user_id INTEGER NOT NULL,
+    email TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL,
+    used_at TEXT DEFAULT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_email ON password_resets (email);
+CREATE INDEX IF NOT EXISTS idx_password_resets_expires ON password_resets (expires_at);
+
+CREATE TABLE IF NOT EXISTS clinic_settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    clinic_name TEXT,
+    brand_color TEXT,
+    logo_url TEXT,
+    address TEXT,
+    phone TEXT,
+    tagline TEXT DEFAULT NULL,
+    powered_by TEXT DEFAULT NULL,
+    group_products_on_invoice INTEGER NOT NULL DEFAULT 0,
+    bank_name TEXT DEFAULT NULL,
+    bank_account_number TEXT DEFAULT NULL,
+    pos_show_logo INTEGER NOT NULL DEFAULT 1,
+    pos_show_clinic_phone INTEGER NOT NULL DEFAULT 0,
+    pos_show_client_phone INTEGER NOT NULL DEFAULT 0,
+    pos_show_vet_name INTEGER NOT NULL DEFAULT 0,
+    pos_show_address INTEGER NOT NULL DEFAULT 0,
+    pos_show_bank_details INTEGER NOT NULL DEFAULT 0,
+    pos_header_show_clinic_name INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS branches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    branch_name TEXT NOT NULL,
+    is_active INTEGER DEFAULT 1,
+    address TEXT,
+    phone TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_branches_branch_name ON branches (branch_name);
+
+CREATE TABLE IF NOT EXISTS clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    client_name TEXT NOT NULL,
+    contact_number TEXT,
+    address TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    client_id INTEGER NOT NULL,
+    pet_name TEXT NOT NULL,
+    sex TEXT DEFAULT 'Unknown',
+    species TEXT DEFAULT 'Dog',
+    breed TEXT,
+    color TEXT,
+    date_of_birth TEXT,
+    age TEXT,
+    is_neutered INTEGER DEFAULT 0,
+    is_microchipped INTEGER DEFAULT 0,
+    deceased INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS employees (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    name TEXT NOT NULL,
+    position TEXT,
+    designation TEXT,
+    salary REAL DEFAULT 0,
+    contact TEXT,
+    joined_on TEXT,
+    social_links TEXT DEFAULT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS services (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    name TEXT NOT NULL,
+    category TEXT DEFAULT 'General',
+    base_rate REAL DEFAULT 0,
+    purchase_price REAL DEFAULT 0,
+    is_grooming INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_services_name_category ON services (name, category);
+
+CREATE TABLE IF NOT EXISTS products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    barcode_number TEXT,
+    name TEXT NOT NULL,
+    price REAL DEFAULT 0,
+    quantity INTEGER DEFAULT 0,
+    category TEXT,
+    vendor_id INTEGER,
+    vendor_share_percentage REAL DEFAULT 0,
+    vendor_credit_percent REAL DEFAULT 0,
+    vendor_clinic_fixed_per_unit REAL DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS vendors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    vendor_name TEXT NOT NULL,
+    contact_person TEXT,
+    contact_number TEXT,
+    email TEXT,
+    address TEXT,
+    city TEXT,
+    website TEXT,
+    category TEXT,
+    notes TEXT,
+    is_active INTEGER DEFAULT 1,
+    manual_sales REAL DEFAULT NULL,
+    manual_vendor_share REAL DEFAULT NULL,
+    manual_clinic_profit REAL DEFAULT NULL,
+    manual_settled REAL DEFAULT NULL,
+    manual_remaining REAL DEFAULT NULL,
+    manual_settlement_status TEXT DEFAULT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS vendor_settlements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    vendor_id INTEGER,
+    start_date TEXT,
+    end_date TEXT,
+    gross_sales REAL DEFAULT 0,
+    vendor_share REAL DEFAULT 0,
+    clinic_share REAL DEFAULT 0,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS vendor_purchases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    vendor_id INTEGER NOT NULL,
+    purchase_date TEXT NOT NULL,
+    payment_status TEXT DEFAULT 'paid',
+    total_amount REAL DEFAULT 0,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_vendor_purchases_vendor ON vendor_purchases (vendor_id);
+
+CREATE TABLE IF NOT EXISTS vendor_purchase_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    purchase_id INTEGER NOT NULL,
+    product_id INTEGER DEFAULT NULL,
+    item_name TEXT NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    unit_price REAL DEFAULT 0,
+    line_total REAL DEFAULT 0,
+    FOREIGN KEY (purchase_id) REFERENCES vendor_purchases(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_vendor_purchase_items_purchase ON vendor_purchase_items (purchase_id);
+
+CREATE TABLE IF NOT EXISTS coupons (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    code TEXT UNIQUE NOT NULL,
+    discount_type TEXT DEFAULT 'PERCENT',
+    discount_value REAL DEFAULT 0,
+    start_date TEXT,
+    expiry_date TEXT,
+    usage_limit INTEGER DEFAULT 0,
+    times_used INTEGER DEFAULT 0,
+    is_active INTEGER DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS expense_categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    name TEXT NOT NULL,
+    description TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_expense_categories_name ON expense_categories (name);
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    name TEXT NOT NULL,
+    category_id INTEGER,
+    amount REAL DEFAULT 0,
+    TEXT TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (category_id) REFERENCES expense_categories(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS appointments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    client_id INTEGER NOT NULL,
+    appointment_date TEXT NOT NULL,
+    appointment_time TEXT,
+    notes TEXT,
+    status TEXT DEFAULT 'CONFIRMED',
+    doctor TEXT,
+    branch_id INTEGER,
+    prediscount_type TEXT DEFAULT NULL,
+    prediscount_value REAL DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE,
+    FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS appointment_services (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    appointment_id INTEGER NOT NULL,
+    service_id INTEGER,
+    service_name TEXT,
+    quantity INTEGER DEFAULT 1,
+    rate REAL DEFAULT 0,
+    notes TEXT,
+    FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS appointment_products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    appointment_id INTEGER NOT NULL,
+    product_id INTEGER,
+    quantity INTEGER DEFAULT 1,
+    price REAL DEFAULT 0,
+    total REAL DEFAULT 0,
+    locked INTEGER DEFAULT 0,
+    FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS billing (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    appointment_id INTEGER,
+    client_id INTEGER,
+    customer_name TEXT,
+    customer_phone TEXT,
+    pet_name TEXT,
+    subtotal REAL DEFAULT 0,
+    discount REAL DEFAULT 0,
+    final_total REAL DEFAULT 0,
+    amount_paid REAL DEFAULT 0,
+    status TEXT DEFAULT 'UNPAID',
+    payment_mode TEXT DEFAULT 'CASH',
+    coupon_code TEXT,
+    invoice_no TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
+    FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS billing_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    billing_id INTEGER NOT NULL,
+    product_id INTEGER,
+    name TEXT,
+    quantity INTEGER DEFAULT 1,
+    price REAL DEFAULT 0,
+    total REAL DEFAULT 0,
+    FOREIGN KEY (billing_id) REFERENCES billing(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS soap_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    appointment_id INTEGER,
+    boarding_stay_id INTEGER,
+    doctor TEXT,
+    subjective TEXT,
+    objective TEXT,
+    assessment TEXT,
+    diagnosis TEXT,
+    `plan` TEXT,
+    temperature REAL,
+    temperature_input_unit TEXT DEFAULT 'C',
+    heart_rate INTEGER,
+    respiratory_rate INTEGER,
+    weight REAL,
+    weight_input_unit TEXT DEFAULT 'kg',
+    bcs INTEGER DEFAULT NULL,
+    mucous_membrane TEXT DEFAULT NULL,
+    crt REAL DEFAULT NULL,
+    crt_under_2 INTEGER DEFAULT NULL,
+    pulse_quality TEXT DEFAULT NULL,
+    hydration_status TEXT DEFAULT NULL,
+    mentation TEXT DEFAULT NULL,
+    visit_type TEXT DEFAULT NULL,
+    condition_status TEXT DEFAULT NULL,
+    is_pregnant INTEGER DEFAULT 0,
+    has_anemia INTEGER DEFAULT 0,
+    vaccination_given INTEGER DEFAULT 0,
+    deworming_given INTEGER DEFAULT 0,
+    diarrhea_type TEXT DEFAULT NULL,
+    vomit_type TEXT DEFAULT NULL,
+    ddx TEXT,
+    prognosis TEXT,
+    next_visit_days INTEGER DEFAULT NULL,
+    doctor_notes TEXT,
+    exam_eyes_normal INTEGER DEFAULT 1,
+    exam_eyes_note TEXT,
+    exam_eyes_discharge_type TEXT DEFAULT NULL,
+    exam_eyes_color TEXT DEFAULT NULL,
+    exam_eyes_cornea TEXT DEFAULT NULL,
+    exam_eyes_pupils TEXT DEFAULT NULL,
+    exam_ears_normal INTEGER DEFAULT 1,
+    exam_ears_note TEXT,
+    exam_ears_discharge_type TEXT DEFAULT NULL,
+    exam_ears_odor TEXT DEFAULT NULL,
+    exam_ears_appearance TEXT DEFAULT NULL,
+    exam_ears_pain INTEGER DEFAULT NULL,
+    exam_oral_normal INTEGER DEFAULT 1,
+    exam_oral_note TEXT,
+    exam_skin_normal INTEGER DEFAULT 1,
+    exam_skin_note TEXT,
+    exam_lymph_normal INTEGER DEFAULT 1,
+    exam_lymph_note TEXT,
+    exam_cardio_normal INTEGER DEFAULT 1,
+    exam_cardio_note TEXT,
+    exam_resp_normal INTEGER DEFAULT 1,
+    exam_resp_note TEXT,
+    exam_gi_normal INTEGER DEFAULT 1,
+    exam_gi_note TEXT,
+    exam_musculo_normal INTEGER DEFAULT 1,
+    exam_musculo_note TEXT,
+    exam_neuro_normal INTEGER DEFAULT 1,
+    exam_neuro_note TEXT,
+    exam_uro_normal INTEGER DEFAULT 1,
+    exam_uro_note TEXT,
+    tests_advised TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS vaccinations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    vaccine_name TEXT,
+    administered_on TEXT,
+    next_due_date TEXT,
+    batch_number TEXT,
+    notes TEXT,
+    administered_by TEXT,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS dewormings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    soap_note_id INTEGER,
+    product_name TEXT,
+    administered_on TEXT,
+    next_due_date TEXT,
+    batch_number TEXT,
+    notes TEXT,
+    administered_by TEXT,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS prescriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    prescribed_by TEXT,
+    prescribed_on TEXT,
+    notes TEXT,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS prescription_medications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    prescription_id INTEGER NOT NULL,
+    name TEXT,
+    dosage TEXT,
+    frequency TEXT,
+    duration TEXT,
+    FOREIGN KEY (prescription_id) REFERENCES prescriptions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lab_test_results (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    soap_note_id INTEGER,
+    test_name TEXT,
+    test_date TEXT,
+    result_summary TEXT,
+    result_value TEXT,
+    reference_range TEXT,
+    status TEXT,
+    lab_name TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS procedures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    soap_note_id INTEGER,
+    procedure_name TEXT,
+    performed_on TEXT,
+    performed_by TEXT,
+    notes TEXT,
+    outcome TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS procedure_materials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    procedure_id INTEGER NOT NULL,
+    product_id INTEGER,
+    material_name TEXT,
+    quantity REAL DEFAULT 0,
+    dose TEXT,
+    route TEXT,
+    batch_number TEXT,
+    notes TEXT,
+    FOREIGN KEY (procedure_id) REFERENCES procedures(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS body_weight_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    soap_note_id INTEGER,
+    weight REAL,
+    weight_unit TEXT,
+    recorded_on TEXT,
+    recorded_by TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS lab_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    pet_id INTEGER NOT NULL,
+    test_type TEXT,
+    custom_test_type TEXT,
+    file_url TEXT,
+    file_type TEXT,
+    original_filename TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    entity_type TEXT DEFAULT 'pet',
+    entity_id INTEGER,
+    remind_on TEXT,
+    note TEXT,
+    is_dismissed INTEGER DEFAULT 0,
+    due_date TEXT,
+    doctor TEXT,
+    pet_name TEXT,
+    client_name TEXT,
+    contact_number TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS forms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    name TEXT NOT NULL,
+    branch_id INTEGER,
+    thumbnail_url TEXT,
+    created_by INTEGER,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS form_pages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    form_id INTEGER NOT NULL,
+    page_index INTEGER DEFAULT 0,
+    image_url TEXT,
+    fields TEXT,
+    FOREIGN KEY (form_id) REFERENCES forms(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS cage_types (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    branch_id INTEGER,
+    type_name TEXT,
+    is_free_area INTEGER DEFAULT 0,
+    quantity INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS cage_units (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    cage_type_id INTEGER NOT NULL,
+    unit_label TEXT,
+    is_active INTEGER DEFAULT 1,
+    FOREIGN KEY (cage_type_id) REFERENCES cage_types(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS boarding_settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    feeding_interval_minutes INTEGER DEFAULT 480,
+    monitoring_interval_minutes INTEGER DEFAULT 60,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS boarding_stays (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    branch_id INTEGER,
+    pet_id INTEGER NOT NULL,
+    client_id INTEGER,
+    cage_unit_id INTEGER,
+    service_id INTEGER,
+    date_in TEXT,
+    date_out TEXT,
+    expected_checkout_date TEXT,
+    status TEXT,
+    purpose TEXT,
+    hospitalization_purpose TEXT,
+    requires_monitoring INTEGER DEFAULT 0,
+    notes TEXT,
+    needs_vaccination INTEGER DEFAULT 0,
+    needs_deworming INTEGER DEFAULT 0,
+    owner_provides_food INTEGER DEFAULT 0,
+    feeding_interval_minutes INTEGER DEFAULT 480,
+    monitoring_interval_minutes INTEGER DEFAULT 60,
+    billing_id INTEGER,
+    amount_paid REAL DEFAULT 0,
+    payment_mode TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS boarding_care_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    stay_id INTEGER NOT NULL,
+    log_type TEXT,
+    logged_by TEXT,
+    notes TEXT,
+    product_id INTEGER,
+    item_name TEXT,
+    display_name TEXT,
+    quantity REAL DEFAULT 0,
+    price REAL DEFAULT 0,
+    medication_id INTEGER,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (stay_id) REFERENCES boarding_stays(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS boarding_medications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    stay_id INTEGER NOT NULL,
+    drug_name TEXT,
+    dose TEXT,
+    INTEGER erval_minutes INTEGER,
+    product_id INTEGER,
+    quantity REAL DEFAULT 0,
+    price REAL DEFAULT 0,
+    is_active INTEGER DEFAULT 1,
+    started_at TEXT,
+    discontinued_at TEXT,
+    FOREIGN KEY (stay_id) REFERENCES boarding_stays(id) ON DELETE CASCADE
+);
+
+INSERT INTO clinics (id, clinic_name, slug) VALUES (1, 'PodVet Clinic', 'podvet');
+
+INSERT INTO clinic_settings (id, clinic_name, brand_color) VALUES (1, 'PodVet Clinic', '#92CAED');
+
+INSERT INTO users (name, username, email, password, role, clinic_id) VALUES
+('Admin', 'admin', 'admin@podvet.local', '$2b$10$yWrBrWrfu9d0PrtIvh9rT.KBG8CPmoPOQyb.IxYYlIX7vtgcR/iuG', 'OWNER', 1);
+
+INSERT INTO branches (branch_name, is_active)
+SELECT 'Main Branch', 1
+WHERE NOT EXISTS (SELECT 1 FROM branches WHERE branch_name = 'Main Branch');
+
+INSERT INTO expense_categories (name, description)
+SELECT s.name, s.description
+FROM (
+    SELECT 'Rent' AS name, 'Office/clinic rent' AS description
+    UNION ALL SELECT 'Utilities', 'Electricity, water, internet'
+    UNION ALL SELECT 'Supplies', 'Medical and office supplies'
+    UNION ALL SELECT 'Salary', 'Employee salaries'
+    UNION ALL SELECT 'Maintenance', 'Equipment and facility maintenance'
+    UNION ALL SELECT 'Other', 'Miscellaneous expenses'
+) s
+LEFT JOIN expense_categories ec ON ec.name = s.name
+WHERE ec.id IS NULL;
+
+INSERT INTO services (name, category, base_rate)
+SELECT s.name, s.category, s.base_rate
+FROM (
+    SELECT 'Consultation' AS name, 'General' AS category, 500 AS base_rate
+    UNION ALL SELECT 'Vaccination', 'Medical', 800
+    UNION ALL SELECT 'Surgery', 'Medical', 5000
+    UNION ALL SELECT 'Grooming - Basic', 'Grooming', 300
+    UNION ALL SELECT 'Grooming - Premium', 'Grooming', 600
+    UNION ALL SELECT 'Deworming', 'Medical', 400
+    UNION ALL SELECT 'Lab Test', 'Laboratory', 1200
+    UNION ALL SELECT 'X-Ray', 'Laboratory', 2500
+    UNION ALL SELECT 'Boarding - Standard', 'Boarding', 500
+    UNION ALL SELECT 'Boarding - Premium', 'Boarding', 800
+) s
+LEFT JOIN services sv ON sv.name = s.name AND sv.category = s.category
+WHERE sv.id IS NULL;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    recipient_audience TEXT NOT NULL DEFAULT 'STAFF',
+    recipient_user_id INTEGER DEFAULT NULL,
+    recipient_client_id INTEGER DEFAULT NULL,
+    title TEXT NOT NULL,
+    message TEXT,
+    category TEXT NOT NULL DEFAULT 'general',
+    priority TEXT NOT NULL DEFAULT 'normal',
+    related_entity_type TEXT DEFAULT NULL,
+    related_entity_id INTEGER DEFAULT NULL,
+    action_url TEXT DEFAULT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    read_at TEXT DEFAULT NULL,
+    event_key TEXT DEFAULT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_audience ON notifications (recipient_audience, is_read);
+CREATE INDEX IF NOT EXISTS idx_notifications_client ON notifications (recipient_client_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_notifications_event ON notifications (event_key);
+
+CREATE TABLE IF NOT EXISTS client_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT ,
+    client_id INTEGER NOT NULL,
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    full_name TEXT DEFAULT NULL,
+    phone TEXT DEFAULT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    notification_prefs TEXT DEFAULT NULL,
+    last_login_at TEXT DEFAULT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_client_accounts_email ON client_accounts (email);
+CREATE INDEX IF NOT EXISTS idx_client_accounts_client ON client_accounts (client_id);
+
+
+CREATE TABLE IF NOT EXISTS auth_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT NOT NULL,
+    refresh_token TEXT,
+    expires_at TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_auth_tokens_token ON auth_tokens (token);
+PRAGMA foreign_keys = ON;

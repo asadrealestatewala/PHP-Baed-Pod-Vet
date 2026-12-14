@@ -1,0 +1,4 @@
+podvet-data/
+uploads/
+*.sqlite-journal
+.env

@@ -1,0 +1,821 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PodVet - Referral & Loyalty Card</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- html2canvas for image download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- QRCode.js for visual QR codes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: 'rgb(var(--brand-50) / <alpha-value>)',
+                            100: 'rgb(var(--brand-100) / <alpha-value>)',
+                            200: 'rgb(var(--brand-200) / <alpha-value>)',
+                            300: 'rgb(var(--brand-300) / <alpha-value>)',
+                            400: 'rgb(var(--brand-400) / <alpha-value>)',
+                            500: 'rgb(var(--brand-500) / <alpha-value>)',
+                            600: 'rgb(var(--brand-600) / <alpha-value>)',
+                            700: 'rgb(var(--brand-700) / <alpha-value>)',
+                            800: 'rgb(var(--brand-800) / <alpha-value>)',
+                            900: 'rgb(var(--brand-900) / <alpha-value>)',
+                            950: 'rgb(var(--brand-950) / <alpha-value>)',
+                            dark: 'rgb(var(--brand-dark) / <alpha-value>)',
+                            surface: 'rgb(var(--brand-surface) / <alpha-value>)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --brand-50: 246 251 254;
+            --brand-100: 246 251 254;
+            --brand-200: 242 249 253;
+            --brand-300: 220 238 249;
+            --brand-400: 194 225 245;
+            --brand-500: 146 202 237;
+            --brand-600: 111 185 231;
+            --brand-700: 85 172 226;
+            --brand-800: 59 159 222;
+            --brand-900: 36 146 214;
+            --brand-950: 31 125 183;
+            --brand-dark: 27 110 161;
+            --brand-surface: 242 249 253;
+        }
+        /* Custom card styling & flip effects */
+        .card-container {
+            perspective: 1000px;
+        }
+        
+        .card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Glassmorphic overlays */
+        .glass-badge {
+            background: rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Pattern overlay */
+        .paw-pattern {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 0);
+            background-size: 16px 16px;
+        }
+
+        /* Print styling */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #card-export-area, #card-export-area * {
+                visibility: visible;
+            }
+            #card-export-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                transform: scale(1) !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Navbar Header (hidden when embedded inside the app) -->
+    <header id="pageHeader" class="bg-white border-b border-gray-200 sticky top-0 z-50 backdrop-blur-md no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <img src="/brand/logo-primary.png" alt="PodVet" class="h-9 w-auto object-contain">
+                <div>
+                    <h1 class="text-xl font-bold font-display tracking-tight text-gray-800 flex items-center gap-2">
+                        PodVet <span class="text-xs px-2 py-0.5 rounded-full bg-brand-50 text-brand-600 font-medium border border-brand-200">Referral & Loyalty Card</span>
+                    </h1>
+                    <p class="text-xs text-gray-400">Clinic Referral & Discount Pass</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="applyPreset('referral')" class="text-xs bg-brand-500 hover:bg-brand-400 text-white px-3 py-1.5 rounded-lg border border-brand-600 transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Referral Card</span>
+                </button>
+                <button onclick="applyPreset('discount')" class="text-xs bg-white hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg border border-gray-300 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-tag text-brand-500"></i>
+                    <span>Discount Pass</span>
+                </button>
+                <button onclick="applyPreset('vip')" class="text-xs bg-white hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg border border-gray-300 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-crown text-amber-500"></i>
+                    <span>VIP Member</span>
+                </button>
+                <button id="btnGenNewReferral" onclick="generateNewReferralCard()" class="text-xs bg-amber-500 hover:bg-amber-400 text-white px-3 py-1.5 rounded-lg border border-amber-600 transition flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-arrow-rotate-right"></i>
+                    <span>New Referral Card</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Panel: Form Controls (5 columns on desktop) -->
+        <section class="lg:col-span-5 bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-brand-500"></i>
+                    Card Customization
+                </h2>
+                <span class="text-xs text-gray-400">Real-time live editor</span>
+            </div>
+
+            <!-- Form Content Tabs / Accordions -->
+            <div class="space-y-4 text-sm">
+
+                <!-- 1. Theme & Style selection -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-3">
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block">1. Color Theme & Background</label>
+                    <div class="grid grid-cols-5 gap-2">
+                        <button onclick="setTheme('emerald')" class="h-9 rounded-lg bg-gradient-to-br from-brand-600 to-brand-800 border-2 border-brand-400/60 hover:scale-105 transition flex items-center justify-center text-white" title="PodVet Emerald"></button>
+                        <button onclick="setTheme('gold')" class="h-9 rounded-lg bg-gradient-to-br from-amber-600 to-yellow-800 border-2 border-amber-400/50 hover:scale-105 transition flex items-center justify-center text-white" title="VIP Gold"></button>
+                        <button onclick="setTheme('ocean')" class="h-9 rounded-lg bg-gradient-to-br from-brand-600 to-brand-900 border-2 border-brand-400/50 hover:scale-105 transition flex items-center justify-center text-white" title="Ocean Blue"></button>
+                        <button onclick="setTheme('purple')" class="h-9 rounded-lg bg-gradient-to-br from-brand-600 to-slate-900 border-2 border-brand-400/50 hover:scale-105 transition flex items-center justify-center text-white" title="Royal Purple"></button>
+                        <button onclick="setTheme('dark')" class="h-9 rounded-lg bg-gradient-to-br from-slate-700 to-zinc-950 border-2 border-slate-500 hover:scale-105 transition flex items-center justify-center text-white" title="Stealth Dark"></button>
+                    </div>
+                </div>
+
+                <!-- 2. Main Offer & Discount Details -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-3">
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block">2. Discount & Offer Details</label>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block">Card Title Header</label>
+                            <input type="text" id="inputCardTitle" value="PODVET REFERRAL CARD" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block">Discount Text / Badge</label>
+                            <input type="text" id="inputDiscount" value="50% OFF" readonly class="w-full bg-gray-100 border border-brand-300 rounded-lg px-3 py-1.5 text-xs text-brand-600 font-bold focus:outline-none cursor-not-allowed select-none">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <p class="text-[11px] text-brand-600 bg-brand-50 border border-brand-200 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lock"></i> Fixed 50% discount on the Referral Card â€” this field is not editable.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Main Offer Description</label>
+                        <input type="text" id="inputOfferDesc" value="Use this code at signup & get 50% OFF your first invoice!" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                    </div>
+                </div>
+
+                <!-- 3. Clinic Details -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-3">
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block">3. Clinic Details</label>
+
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Clinic Name</label>
+                        <input type="text" id="inputOwnerName" value="PodVet Clinic" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block">Card / Member ID</label>
+                            <input type="text" id="inputCardId" value="PV-REF-994" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block">Referral Code / Doctor</label>
+                            <input type="text" id="inputRefCode" value="DR-AHMED-REF" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Loyalty Stamps & Validity -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-3">
+                    <label class="text-xs font-semibold text-gray-500 uppercase tracking-wider block">4. Loyalty Stamps & Validity</label>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block">Completed Visit Stamps</label>
+                            <select id="inputStamps" onchange="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none">
+                                <option value="0">0 Stamps (New Member)</option>
+                                <option value="1">1 Stamp</option>
+                                <option value="2">2 Stamps</option>
+                                <option value="3" selected>3 Stamps</option>
+                                <option value="4">4 Stamps</option>
+                                <option value="5">5 Stamps (Reward Ready!)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block">Valid Until / Expiry</label>
+                            <input type="text" id="inputExpiry" value="30 NOV 2026" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Clinic Contact & Location</label>
+                        <input type="text" id="inputContact" value="+92 300 1234567 | PodVet Care Clinic & Pet Store" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-500 mb-1 block">Back Side Terms & Conditions</label>
+                        <textarea id="inputTerms" rows="2" oninput="updateCard()" class="w-full bg-white border border-gray-300 rounded-lg p-2 text-xs text-gray-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500">1. 50% discount applies to vet consultation & pet grooming. 2. Present card at clinic counter. 3. Non-transferable.</textarea>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- Right Panel: Card Live Preview & Actions (7 columns on desktop) -->
+        <section class="lg:col-span-7 flex flex-col items-center justify-center space-y-6">
+
+            <!-- Card Controls (Flip, View Switcher) -->
+            <div class="w-full max-w-md flex items-center justify-between bg-white p-2 rounded-xl border border-gray-200 shadow-sm">
+                <div class="flex items-center gap-1">
+                    <button id="btnFrontTab" onclick="showSide('front')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-500 text-white transition flex items-center gap-1 shadow-sm">
+                        <i class="fa-solid fa-id-card"></i> Front View
+                    </button>
+                    <button id="btnBackTab" onclick="showSide('back')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 transition flex items-center gap-1">
+                        <i class="fa-solid fa-rotate"></i> Back View
+                    </button>
+                </div>
+
+                <button onclick="toggleFlip()" class="text-xs text-brand-600 hover:text-brand-500 flex items-center gap-1 font-medium bg-brand-50 px-2.5 py-1.5 rounded-lg border border-brand-200">
+                    <i class="fa-solid fa-repeat"></i> Flip Card 3D
+                </button>
+            </div>
+
+
+            <!-- THE LOYALTY CARD CANVAS CONTAINER -->
+            <div class="card-container w-full max-w-[460px] h-[280px] sm:h-[290px]">
+                <div id="cardInner" class="card-inner w-full h-full relative rounded-2xl shadow-2xl transition-all duration-500">
+
+                    <!-- ==================== FRONT SIDE OF CARD ==================== -->
+                    <div id="cardFront" class="card-front absolute inset-0 rounded-2xl p-6 flex flex-col justify-between overflow-hidden shadow-2xl border border-white/20 bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 text-white">
+
+                        <!-- Background Decorative Paw Prints & Gloss -->
+                        <div class="absolute inset-0 paw-pattern opacity-30 pointer-events-none"></div>
+                        <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+                        <div class="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-brand-400/10 blur-2xl pointer-events-none"></div>
+
+                        <!-- Card Top Bar: Logo & Main Badge -->
+                        <div class="relative z-10 flex items-start justify-between">
+                            <div class="flex items-center space-x-2.5">
+                                <img src="/brand/logo-reversed.png" alt="PodVet" class="h-6 w-auto object-contain drop-shadow">
+                                <div>
+                                    <p id="previewCardTitle" class="text-[10px] tracking-widest uppercase font-semibold text-brand-200">PODVET REFERRAL CARD</p>
+                                </div>
+                            </div>
+
+                            <!-- DISCOUNT BADGE (PROMINENT UI DISPLAY) -->
+                            <div class="glass-badge px-3 py-1.5 rounded-xl flex flex-col items-end shadow-lg border border-white/30 bg-amber-400/20">
+                                <span class="text-[9px] uppercase tracking-wider font-bold text-amber-200">Fixed 50% Discount</span>
+                                <span id="previewDiscount" class="text-xl font-black text-amber-300 font-display drop-shadow">50% OFF</span>
+                            </div>
+                        </div>
+
+                        <!-- Card Middle Body: Clinic Info -->
+                        <div class="relative z-10 my-auto py-2">
+                            <p id="previewOfferDesc" class="text-xs font-medium text-brand-100 mb-3 bg-black/20 px-2.5 py-1 rounded-lg border border-white/10 inline-block max-w-full truncate">
+                                Use this code at signup & get 50% OFF your first invoice!
+                            </p>
+
+                            <div class="flex">
+                                <div class="flex-1">
+                                    <p class="text-[9px] uppercase tracking-wider text-brand-200/80 font-medium">Clinic Name</p>
+                                    <p id="previewOwnerName" class="text-sm font-bold text-white tracking-wide truncate">PodVet Clinic</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer Bar: ID, Referral Code & QR -->
+                        <div class="relative z-10 flex items-end justify-between pt-2 border-t border-white/15">
+                            <div class="space-y-0.5">
+                                <div class="flex items-center gap-3">
+                                    <div>
+                                        <p class="text-[8px] uppercase tracking-wider text-brand-200/70">Card ID</p>
+                                        <p id="previewCardId" class="text-xs font-mono font-bold tracking-wider text-white">PV-REF-994</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[8px] uppercase tracking-wider text-amber-200/70">Ref Code</p>
+                                        <p id="previewRefCode" class="text-xs font-mono font-bold tracking-wider text-amber-300">DR-AHMED-REF</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <div class="text-right">
+                                    <p class="text-[8px] uppercase tracking-wider text-brand-200/70">Valid Thru</p>
+                                    <p id="previewExpiry" class="text-xs font-semibold text-white">30 NOV 2026</p>
+                                </div>
+                                <!-- Dynamic QR Code Container -->
+                                <div class="w-10 h-10 bg-white p-1 rounded-md shadow flex items-center justify-center overflow-hidden">
+                                    <div id="qrcode" class="w-full h-full flex items-center justify-center"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ==================== BACK SIDE OF CARD ==================== -->
+                    <div id="cardBack" class="card-back absolute inset-0 rounded-2xl p-6 flex flex-col justify-between overflow-hidden shadow-2xl border border-white/20 bg-gradient-to-br from-slate-900 via-brand-950 to-slate-900 text-white">
+
+                        <div class="absolute inset-0 paw-pattern opacity-20 pointer-events-none"></div>
+
+                        <!-- Top Header Back -->
+                        <div class="flex items-center justify-between border-b border-white/15 pb-2">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-award text-amber-400 text-lg"></i>
+                                <span class="text-xs font-bold font-display uppercase tracking-wider text-slate-100">PodVet Rewards & Stamp Track</span>
+                            </div>
+                            <span class="text-[10px] text-brand-300 bg-brand-500/20 px-2 py-0.5 rounded-full border border-brand-500/30">5th Visit = FREE Treatment</span>
+                        </div>
+
+                        <!-- Middle: Stamp Grid (5 Visits Tracker) -->
+                        <div class="my-auto py-1">
+                            <p class="text-[10px] text-slate-300 mb-2 font-medium">Collect 5 stamps to unlock an extra 30% discount or Free Grooming!</p>
+
+                            <div class="grid grid-cols-5 gap-2" id="stampsGrid">
+                                <!-- Generated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Terms & Conditions Footer -->
+                        <div class="space-y-1.5 pt-2 border-t border-white/15">
+                            <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Terms & Conditions</p>
+                            <p id="previewTerms" class="text-[10px] text-slate-300 leading-tight">
+                                1. 50% discount applies to vet consultation & pet grooming. 2. Present card at clinic counter. 3. Non-transferable.
+                            </p>
+                            <p id="previewContact" class="text-[9px] text-brand-300 font-mono pt-1">
+                                +92 300 1234567 | PodVet Care Clinic & Pet Store
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+
+            <div class="w-full max-w-md flex flex-wrap sm:flex-nowrap items-center gap-3">
+                <button onclick="downloadCardImage()" class="flex-1 bg-brand-500 hover:bg-brand-400 text-white font-bold py-3 px-4 rounded-xl shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-download"></i> Download Card (PNG)
+                </button>
+
+                <button onclick="printCard()" class="bg-white hover:bg-gray-100 text-gray-700 font-semibold py-3 px-4 rounded-xl border border-gray-300 transition flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-print text-brand-500"></i> Print
+                </button>
+            </div>
+
+            <!-- Generate New Referral Card feedback -->
+            <div id="genMsg" class="hidden w-full max-w-md rounded-xl px-3 py-2 text-[11px] font-semibold border"></div>
+
+            <!-- Helpful Hints -->
+            <div class="w-full max-w-md bg-white p-3.5 rounded-xl border border-gray-200 text-xs text-gray-500 space-y-1">
+                <p class="font-semibold text-gray-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-brand-500"></i> Quick Guide:
+                </p>
+                <ul class="list-disc list-inside space-y-0.5 text-[11px] text-gray-500">
+                    <li>Referral Card par discount fixed 50% hai â€” change nahi ho sakta.</li>
+                    <li>"New Referral Card" button har baar ek naya unique code banata hai jo aap kisi aur clinic ko bhej sakty hain.</li>
+                    <li>Front or Back dono sides live preview aur export ke liye tayyar hain.</li>
+                    <li>Download button dabane se high quality image download ho jaye gi.</li>
+                </ul>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        // Embed detection â€” when opened inside the app (sidebar), hide the
+        // standalone header so the page fills the app content area.
+        const IS_EMBED = new URLSearchParams(location.search).get('embed') === '1';
+
+        // Global State & Presets
+        let currentSide = 'front';
+        let currentTheme = 'emerald';
+        let qrCodeObj = null;
+        // Referral card discount is FIXED at 50% and can never be edited.
+        const FIXED_DISCOUNT = '50% OFF';
+
+        // Card "Valid Thru" = one month from today. Formats a Date into the
+        // short uppercase card style (e.g. "30 NOV 2026").
+        function formatExpiryLabel(date) {
+            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+            const d = date instanceof Date ? date : new Date(date);
+            if (isNaN(d.getTime())) return '30 DAYS FROM MINT';
+            const mm = String(d.getDate()).padStart(2, '0');
+            return `${mm} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+        const oneMonthLabel = () => formatExpiryLabel(new Date(Date.now() + 30 * 86400000));
+
+        const presets = {
+            discount: {
+                title: 'PODVET DISCOUNT PASS',
+                discount: FIXED_DISCOUNT,
+                offer: '50% Discount on First Vaccination & Consultation',
+                owner: 'Usman Ghani',
+                cardId: 'PV-DISC-102',
+                refCode: 'REF-POD20',
+                stamps: 2,
+                expiry: oneMonthLabel(),
+                terms: '1. Valid on all veterinary consultations and pet products. 2. Non-refundable.',
+                theme: 'emerald'
+            },
+            referral: {
+                title: 'PODVET REFERRAL CARD',
+                discount: FIXED_DISCOUNT,
+                offer: 'Use this code at signup & get 50% OFF your first invoice!',
+                owner: 'PodVet Clinic',
+                cardId: 'PV-REF-994',
+                refCode: 'DR-AHMED-REF',
+                stamps: 3,
+                expiry: oneMonthLabel(),
+                terms: '1. 50% discount applies to vet consultation & pet grooming. 2. Present card at clinic counter. 3. Non-transferable.',
+                theme: 'emerald'
+            },
+            vip: {
+                title: 'PODVET VIP PET MEMBER',
+                discount: FIXED_DISCOUNT,
+                offer: 'Exclusive flat discount on all Vet Visits & Boarding',
+                owner: 'Dr. Hamza',
+                cardId: 'PV-VIP-001',
+                refCode: 'VIP-20-MEMBER',
+                stamps: 5,
+                expiry: 'PERPETUAL / 2027',
+                terms: '1. VIP Priority appointments included. 2. Unlimited emergency advice helpline access.',
+                theme: 'dark'
+            }
+        };
+
+        const themeClasses = {
+            emerald: 'bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900',
+            gold: 'bg-gradient-to-br from-amber-700 via-amber-800 to-stone-900',
+            ocean: 'bg-gradient-to-br from-brand-700 via-brand-800 to-slate-950',
+            purple: 'bg-gradient-to-br from-brand-800 via-slate-900 to-zinc-950',
+            dark: 'bg-gradient-to-br from-slate-800 via-zinc-900 to-black'
+        };
+
+        // Fix the discount field forever: always 50% OFF, never editable.
+        function lockDiscount() {
+            const field = document.getElementById('inputDiscount');
+            field.value = FIXED_DISCOUNT;
+            field.disabled = true;
+            field.readOnly = true;
+        }
+
+        // Web session used to mint a fresh referral code when not inside the
+        // desktop app. The app saves it under "podvet_session" on this origin.
+        function getSession() {
+            try { return JSON.parse(localStorage.getItem('podvet_session') || 'null') || null; }
+            catch (_) { return null; }
+        }
+        function setGenMsg(text, ok) {
+            const el = document.getElementById('genMsg');
+            el.classList.remove('hidden');
+            el.className = 'w-full max-w-md rounded-xl px-3 py-2 text-[11px] font-semibold border ' +
+                (ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200');
+            el.textContent = text;
+        }
+        // Mint a BRAND-NEW unique referral code (each call differs) so this card
+        // can be shared with another clinic, who then logs in with the code. The
+        // minting clinic stays logged in; a suspended/expired trial is rejected.
+        function generateNewReferralCard() {
+            const btn = document.getElementById('btnGenNewReferral');
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating card...';
+            const applyCode = (code, clinicName, expiryIso) => {
+                const refInput = document.getElementById('inputRefCode');
+                const idInput = document.getElementById('inputCardId');
+                applyPreset('referral');
+                refInput.value = code;
+                idInput.value = 'PV-REF-' + code.replace(/[^A-Z0-9]/gi, '').slice(-4) + '-' + Math.floor(10 + Math.random() * 89);
+                // The card always carries the referring CLINIC's name and is only
+                // valid for one month.
+                if (clinicName) document.getElementById('inputOwnerName').value = clinicName;
+                document.getElementById('inputExpiry').value = expiryIso ? formatExpiryLabel(expiryIso) : oneMonthLabel();
+                updateCard();
+                setGenMsg('New referral card ready! Code ' + code + ' \u2014 download the PNG and send it to the other clinic. They scan the QR or enter this code at signup.', true);
+            };
+            const fail = (msg) => {
+                btn.disabled = false;
+                btn.innerHTML = original;
+                setGenMsg(msg || 'Could not generate a referral card. Please try again.', false);
+            };
+            const fin = () => { btn.disabled = false; btn.innerHTML = original; };
+            // Desktop/embedded: the app's preload has a minting API.
+            if (window.electronAPI && typeof window.electronAPI.generateReferral === 'function') {
+                window.electronAPI.generateReferral({})
+                    .then((r) => {
+                        if (r && r.success && r.code) { applyCode(r.code, r.clinicName, r.expiry); }
+                        else { fail((r && (r.message || r.error && r.error.message)) || 'Could not generate a referral card.'); }
+                    })
+                    .catch((e) => fail(e && e.message)).finally(fin);
+                return;
+            }
+            // Web: the clinic is usually already signed in on this origin.
+            const sess = getSession();
+            if (!sess || !sess.tokens || !sess.tokens.accessToken) {
+                fail('Please log in first (this page has no saved session). Redirecting to the login page\u2026');
+                setTimeout(() => { window.location.href = '/app'; }, 1600);
+                return;
+            }
+            fetch('/api/referrals', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + sess.tokens.accessToken
+                },
+                body: JSON.stringify({})
+            }).then((r) => r.json()).then((j) => {
+                if (j && j.code) { applyCode(j.code, j.clinicName, j.expiry); }
+                else { fail((j && j.error && (j.error.message || j.error)) || 'Could not generate a referral card.'); }
+            }).catch(() => fail('Timed out. Your free trial may be suspended \u2014 log in to check.')).finally(fin);
+        }
+
+        // Initialize QR code on load
+        window.onload = function() {
+            if (IS_EMBED) {
+                const header = document.getElementById('pageHeader');
+                if (header) header.remove();
+            }
+
+            lockDiscount();
+
+            const qrElem = document.getElementById('qrcode');
+            if (qrElem) {
+                qrCodeObj = new QRCode(qrElem, {
+                    text: location.origin + "/signup?ref=DR-AHMED-REF",
+                    width: 36,
+                    height: 36,
+                    colorDark : "#0f172a",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.L
+                });
+            }
+
+            applyPreset('referral');
+        };
+
+        // Update card text and elements from inputs
+        function updateCard() {
+            const cardTitle = document.getElementById('inputCardTitle').value || 'PODVET REFERRAL CARD';
+            const discount = FIXED_DISCOUNT; // always fixed
+            const offerDesc = document.getElementById('inputOfferDesc').value || 'Special Referral Discount';
+            const ownerName = document.getElementById('inputOwnerName').value || 'PodVet Clinic';
+            const cardId = document.getElementById('inputCardId').value || 'PV-00000';
+            const refCode = document.getElementById('inputRefCode').value || 'REF-GENERAL';
+            const expiry = document.getElementById('inputExpiry').value || 'N/A';
+            const contact = document.getElementById('inputContact').value || 'PodVet Clinic';
+            const terms = document.getElementById('inputTerms').value || 'Terms apply.';
+            const stampCount = parseInt(document.getElementById('inputStamps').value) || 0;
+
+            // DOM Updates
+            document.getElementById('previewCardTitle').innerText = cardTitle;
+            document.getElementById('previewDiscount').innerText = discount;
+            document.getElementById('previewOfferDesc').innerText = offerDesc;
+            document.getElementById('previewOwnerName').innerText = ownerName;
+            document.getElementById('previewCardId').innerText = cardId;
+            document.getElementById('previewRefCode').innerText = refCode;
+            document.getElementById('previewExpiry').innerText = expiry;
+            document.getElementById('previewContact').innerText = contact;
+            document.getElementById('previewTerms').innerText = terms;
+
+            // Render Back Stamps
+            renderStamps(stampCount);
+
+            // Update QR code content: scanning it opens the signup page with the
+            // referral code pre-filled.
+            if (qrCodeObj) {
+                qrCodeObj.clear();
+                qrCodeObj.makeCode(`${location.origin}/signup?ref=${encodeURIComponent(refCode)}`);
+            }
+        }
+
+        // Render dynamic loyalty stamps grid
+        function renderStamps(count) {
+            const grid = document.getElementById('stampsGrid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= 5; i++) {
+                const isStamped = i <= count;
+                const isFinalReward = i === 5;
+
+                const stampBox = document.createElement('div');
+                stampBox.className = `h-14 rounded-xl border flex flex-col items-center justify-center p-1 transition-all ${
+                    isStamped 
+                        ? 'bg-amber-400/20 border-amber-400 text-amber-300 shadow-md shadow-amber-500/10 scale-105' 
+                        : 'bg-black/30 border-white/10 text-slate-500'
+                }`;
+
+                stampBox.innerHTML = `
+                    <div class="text-base mb-0.5">
+                        <i class="fa-solid ${isStamped ? (isFinalReward ? 'fa-crown text-amber-300' : 'fa-paw text-amber-400') : 'fa-paw opacity-30'}"></i>
+                    </div>
+                    <span class="text-[9px] font-mono ${isStamped ? 'font-bold text-amber-200' : 'text-slate-500'}">
+                        ${isStamped ? 'DONE' : `Visit ${i}`}
+                    </span>
+                `;
+
+                grid.appendChild(stampBox);
+            }
+        }
+
+        // Switch Card Side (Front / Back)
+        function showSide(side) {
+            const cardInner = document.getElementById('cardInner');
+            const btnFront = document.getElementById('btnFrontTab');
+            const btnBack = document.getElementById('btnBackTab');
+
+            currentSide = side;
+
+            if (side === 'back') {
+                cardInner.classList.add('flipped');
+                btnBack.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-500 text-white transition flex items-center gap-1 shadow-sm";
+                btnFront.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 transition flex items-center gap-1";
+            } else {
+                cardInner.classList.remove('flipped');
+                btnFront.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-500 text-white transition flex items-center gap-1 shadow-sm";
+                btnBack.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-800 transition flex items-center gap-1";
+            }
+        }
+
+        // Toggle 3D Flip Animation
+        function toggleFlip() {
+            showSide(currentSide === 'front' ? 'back' : 'front');
+        }
+
+        // Change Card Color Theme
+        function setTheme(theme) {
+            currentTheme = theme;
+            const front = document.getElementById('cardFront');
+
+            // Reset background classes
+            Object.values(themeClasses).forEach(cls => {
+                cls.split(' ').forEach(c => front.classList.remove(c));
+            });
+
+            // Add selected theme classes
+            themeClasses[theme].split(' ').forEach(c => front.classList.add(c));
+        }
+
+        // Apply Card Presets
+        function applyPreset(type) {
+            const p = presets[type];
+            if (!p) return;
+
+            document.getElementById('inputCardTitle').value = p.title;
+            document.getElementById('inputOfferDesc').value = p.offer;
+            document.getElementById('inputOwnerName').value = p.owner;
+            document.getElementById('inputCardId').value = p.cardId;
+            document.getElementById('inputRefCode').value = p.refCode;
+            document.getElementById('inputStamps').value = p.stamps;
+            document.getElementById('inputExpiry').value = p.expiry;
+            document.getElementById('inputTerms').value = p.terms;
+
+            // Discount stays fixed â€” the field is permanently locked to 50% OFF.
+            lockDiscount();
+
+            setTheme(p.theme);
+            updateCard();
+        }
+
+        // Export Card as Image (PNG) using html2canvas
+        function downloadCardImage() {
+            const targetSide = currentSide === 'front' ? document.getElementById('cardFront') : document.getElementById('cardBack');
+
+            html2canvas(targetSide, {
+                scale: 3, // High quality export
+                useCORS: true,
+                backgroundColor: null
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `PodVet_Referral_Card_${currentSide.toUpperCase()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }).catch(err => {
+                console.error('Download error:', err);
+            });
+        }
+
+        // Print Card
+        function printCard() {
+            window.print();
+        }
+
+        // Dynamic brand color: matches the PodVet app theme via /api/public/branding
+        (function pvBrandSync() {
+            var SLOTS = ['50','100','200','300','400','500','600','700','800','900','950'];
+            var L_DELTA = { 50: 30, 100: 26, 200: 22, 300: 17, 400: 11, 500: 0, 600: -8, 700: -14, 800: -20, 900: -26, 950: -33 };
+
+            function hexToHsl(hex) {
+                hex = (hex || '').replace('#', '');
+                if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+                var r = parseInt(hex.slice(0, 2), 16) / 255,
+                    g = parseInt(hex.slice(2, 4), 16) / 255,
+                    b = parseInt(hex.slice(4, 6), 16) / 255;
+                var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2, d = max - min;
+                if (d) {
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    switch (max) {
+                        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                        case g: h = (b - r) / d + 2; break;
+                        case b: h = (r - g) / d + 4; break;
+                    }
+                    h *= 60;
+                }
+                return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
+            }
+
+            function hslToRgb(h, s, l) {
+                s /= 100; l /= 100;
+                var c = (1 - Math.abs(2 * l - 1)) * s, hp = h / 60, x = c * (1 - Math.abs((hp % 2) - 1));
+                var r = 0, g = 0, b = 0;
+                if (hp >= 0 && hp < 1) { r = c; g = x; }
+                else if (hp < 2) { r = x; g = c; }
+                else if (hp < 3) { g = c; b = x; }
+                else if (hp < 4) { g = x; b = c; }
+                else if (hp < 5) { r = x; b = c; }
+                else { r = c; b = x; }
+                var m = l - c / 2;
+                r = Math.round((r + m) * 255); g = Math.round((g + m) * 255); b = Math.round((b + m) * 255);
+                return r + ' ' + g + ' ' + b;
+            }
+
+            function applyBrand(hex) {
+                var hsl = hexToHsl(hex);
+                var s = Math.max(55, hsl.s);
+                var root = document.documentElement;
+                SLOTS.forEach(function (slot) {
+                    var ll = Math.max(6, Math.min(98, hsl.l + L_DELTA[slot]));
+                    root.style.setProperty('--brand-' + slot, hslToRgb(hsl.h, s, ll));
+                });
+                root.style.setProperty('--brand-dark', hslToRgb(hsl.h, s, Math.max(6, Math.min(90, hsl.l - 38))));
+                root.style.setProperty('--brand-surface', hslToRgb(hsl.h, s, Math.max(88, Math.min(98, hsl.l + 22))));
+            }
+
+            function refresh() {
+                fetch('/api/public/branding', { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (d && d.brandColor) applyBrand(d.brandColor);
+                    })
+                    .catch(function () {});
+            }
+
+            refresh();
+            setInterval(refresh, 30000);
+        })();
+    </script>
+
+</body>
+</html>

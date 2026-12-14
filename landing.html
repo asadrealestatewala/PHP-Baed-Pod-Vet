@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PodVet - AI-Driven Veterinary Clinic Management Software</title>
+    <link rel="icon" href="/brand/favicon.ico" sizes="any" /> 
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/favicon-180.png" />
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: 'rgb(var(--brand-50) / <alpha-value>)',
+                            100: 'rgb(var(--brand-100) / <alpha-value>)',
+                            200: 'rgb(var(--brand-200) / <alpha-value>)',
+                            300: 'rgb(var(--brand-300) / <alpha-value>)',
+                            400: 'rgb(var(--brand-400) / <alpha-value>)',
+                            500: 'rgb(var(--brand-500) / <alpha-value>)',
+                            600: 'rgb(var(--brand-600) / <alpha-value>)',
+                            700: 'rgb(var(--brand-700) / <alpha-value>)',
+                            800: 'rgb(var(--brand-800) / <alpha-value>)',
+                            900: 'rgb(var(--brand-900) / <alpha-value>)',
+                            950: 'rgb(var(--brand-950) / <alpha-value>)',
+                            dark: 'rgb(var(--brand-dark) / <alpha-value>)',
+                            surface: 'rgb(var(--brand-surface) / <alpha-value>)'
+                        },
+                        accent: {
+                            yellow: '#f8e327',
+                            yellowHover: '#e5d119',
+                            whatsapp: '#0a5c36',
+                            whatsappBg: '#02381f'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --brand-50: 246 251 254;
+            --brand-100: 246 251 254;
+            --brand-200: 242 249 253;
+            --brand-300: 220 238 249;
+            --brand-400: 194 225 245;
+            --brand-500: 146 202 237;
+            --brand-600: 111 185 231;
+            --brand-700: 85 172 226;
+            --brand-800: 59 159 222;
+            --brand-900: 36 146 214;
+            --brand-950: 31 125 183;
+            --brand-dark: 27 110 161;
+            --brand-surface: 242 249 253;
+        }
+    </style>
+
+    <!-- Google Font & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #1e1b26;
+            overflow-x: hidden;
+        }
+
+        /* Hero glowing dots/particles simulation */
+        .bg-particles {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+                              radial-gradient(rgba(255, 255, 255, 0.15) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+
+        .hero-gradient {
+            background: radial-gradient(circle at 50% 20%, rgb(var(--brand-700)) 0%, rgb(var(--brand-900)) 60%, rgb(var(--brand-dark)) 100%);
+        }
+
+        .cta-gradient {
+            background: radial-gradient(circle at 50% 30%, rgb(var(--brand-700)) 0%, rgb(var(--brand-dark)) 100%);
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgb(var(--brand-300));
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgb(var(--brand-500));
+        }
+
+        /* Smooth accordion transitions */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            opacity: 0;
+        }
+        .accordion-content.open {
+            max-height: 200px;
+            opacity: 1;
+        }
+
+        /* Glassmorphism overlays */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Demo toast feedback */
+        #demo-toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translate(-50%, 24px);
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 90;
+            pointer-events: none;
+            background: #0f172a;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 11px 18px;
+            border-radius: 999px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            max-width: 90vw;
+        }
+        #demo-toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+    </style>
+
+    <!-- Electron web shim: provides window.electronAPI for the app screens -->
+    <script src="/web-preload.js"></script>
+</head>
+<body class="antialiased text-gray-900 selection:bg-brand-500 selection:text-white">
+
+    <!-- NAVIGATION BAR -->
+    <header class="sticky top-0 z-50 bg-brand-900 border-b border-brand-900/40 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto pr-4 sm:pr-6 lg:pr-8 pl-2 sm:pl-4 lg:pl-6">
+            <div class="relative flex items-center justify-between h-20">
+                
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <a href="#" class="flex items-center group">
+                        <img src="/brand/logo-reversed.png" alt="PodVet logo" class="h-10 w-auto object-contain group-hover:opacity-90 transition-opacity">
+                    </a>
+                </div>
+
+                <!-- Nav Links (centred) -->
+                <nav class="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center space-x-8 text-sm font-medium text-brand-200 whitespace-nowrap">
+                        <div class="relative group cursor-pointer py-2">
+                            <span class="hover:text-white transition flex items-center gap-1">
+                                Solutions <i class="fa-solid fa-chevron-down text-[10px] opacity-70 group-hover:rotate-180 transition-transform"></i>
+                            </span>
+                            <!-- Dropdown -->
+                            <div class="absolute left-0 top-full hidden group-hover:block w-48 bg-brand-900 border border-brand-800/80 rounded-xl shadow-2xl p-2 z-50">
+                                <a href="/solutions/veterinary-ai" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Veterinary AI</a>
+                                <a href="/solutions/solo-practitioners" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Solo Practitioners</a>
+                                <a href="/solutions/midsized-clinics" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Midsized Clinics</a>
+                                <a href="/solutions/animal-hospitals" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Hospitals</a>
+                                <a href="/solutions/mobile-vets" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Mobile Veterinarians</a>
+                                <a href="/solutions/data-migration" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Data Migration</a>
+                            </div>
+                        </div>
+                        <a href="#features" class="hover:text-white transition">Features</a>
+                        <a href="#pricing" class="hover:text-white transition">Pricing</a>
+                        <div class="relative group cursor-pointer py-2">
+                            <span class="hover:text-white transition flex items-center gap-1">
+                                Resources <i class="fa-solid fa-chevron-down text-[10px] opacity-70 group-hover:rotate-180 transition-transform"></i>
+                            </span>
+                            <div class="absolute left-0 top-full hidden group-hover:block w-40 bg-brand-900 border border-brand-800/80 rounded-xl shadow-2xl p-2 z-50">
+                                <a href="/blog" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Blog</a>
+                                <a href="/docs" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Documentation</a>
+                                <a href="/help" class="block px-3 py-2 text-xs text-brand-200 hover:bg-brand-800/50 hover:text-white rounded-lg">Help Center</a>
+                            </div>
+                        </div>
+                    </nav>
+
+                <!-- Right Actions -->
+                <div class="flex items-center space-x-5">
+                    <button class="text-brand-300 hover:text-white text-sm transition hidden sm:inline-block">
+                        <i class="fa-solid fa-globe mr-1"></i>
+                    </button>
+                    <a href="/portal/" class="hidden sm:inline-flex items-center gap-1.5 text-white hover:text-brand-200 text-sm font-semibold transition px-2" title="Customer Portal — log in or sign up as a pet owner">
+                        <i class="fa-solid fa-paw"></i> Customer Portal
+                    </a>
+                    <button onclick="openModal('login')" class="text-white hover:text-brand-200 text-sm font-semibold transition px-2">
+                        Log In
+                    </button>
+                    <button onclick="openModal('signup')" class="bg-accent-yellow hover:bg-accent-yellowHover text-brand-dark font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full transition-all duration-200 shadow-md transform hover:-translate-y-0.5 active:translate-y-0">
+                        Try for Free
+                    </button>
+                    
+                    <!-- Mobile Hamburger -->
+                    <button id="mobile-menu-btn" class="md:hidden text-brand-200 text-xl focus:outline-none">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Container -->
+        <div id="mobile-menu" class="hidden md:hidden bg-brand-950 px-6 py-4 space-y-3 border-b border-brand-800/50">
+            <a href="/solutions/veterinary-ai" class="block text-brand-200 hover:text-white text-sm">Solutions</a>
+            <a href="#features" class="block text-brand-200 hover:text-white text-sm">Features</a>
+            <a href="#pricing" class="block text-brand-200 hover:text-white text-sm">Pricing</a>
+            <a href="#integrations" class="block text-brand-200 hover:text-white text-sm">Integrations</a>
+            <a href="/portal/" class="block text-brand-200 hover:text-white text-sm font-semibold"><i class="fa-solid fa-paw mr-1.5"></i>Customer Portal — Log in / Sign up</a>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="relative hero-gradient bg-particles pt-12 pb-24 text-white overflow-hidden">
+        
+        <!-- Ambient Glow Elements -->
+        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-brand-600/20 blur-[120px] rounded-full pointer-events-none"></div>
+
+        <div class="max-w-5xl mx-auto px-4 text-center relative z-10">
+            
+            <!-- Hey PodVet Badge -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-900/60 border border-brand-400/30 text-xs font-medium text-brand-200 mb-8 backdrop-blur-md">
+                <span class="w-2 h-2 rounded-full bg-brand-400 animate-pulse"></span>
+                Hey PodVet!
+            </div>
+
+            <!-- Main Headline -->
+            <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white leading-[1.1] mb-6">
+                You focus on your patients,<br class="hidden sm:inline" /> we'll run the clinic
+            </h1>
+
+            <!-- Subtitle -->
+            <p class="max-w-3xl mx-auto text-base sm:text-lg text-brand-200 font-normal leading-relaxed mb-10">
+                Manage everything from appointments to invoicing and from medical records to patient tracking on a single platform, powered by AI-driven clinic management software.
+            </p>
+
+            <!-- Hero Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+                <button onclick="openModal('signup')" class="w-full sm:w-auto px-8 py-3.5 bg-brand-600 hover:bg-brand-500 text-white font-semibold rounded-full shadow-lg transition-all transform hover:scale-105">
+                    Try for Free
+                </button>
+                <a href="#features" class="w-full sm:w-auto px-8 py-3.5 bg-brand-950/80 hover:bg-brand-900/90 text-white font-medium rounded-full border border-brand-500/40 transition-all backdrop-blur-sm">
+                    Explore Features
+                </a>
+            </div>
+
+            <!-- Feature Pills Selector -->
+            <div class="flex flex-wrap items-center justify-center gap-3 max-w-4xl mx-auto mb-8">
+                <button onclick="switchTab('records')" id="tab-records" class="hero-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-brand-950/60 text-brand-200 hover:text-white border border-brand-800/60 hover:border-brand-500 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-notes-medical"></i> Medical Records
+                </button>
+                <button onclick="switchTab('calendar')" id="tab-calendar" class="hero-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-brand-950/60 text-brand-200 hover:text-white border border-brand-800/60 hover:border-brand-500 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-check"></i> Vaccine & Appointment Calendar
+                </button>
+                <button onclick="switchTab('invoices')" id="tab-invoices" class="hero-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-brand-950/60 text-brand-200 hover:text-white border border-brand-800/60 hover:border-brand-500 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-receipt"></i> Invoices & Payments
+                </button>
+                <button onclick="switchTab('reminders')" id="tab-reminders" class="hero-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-brand-950/60 text-brand-200 hover:text-white border border-brand-800/60 hover:border-brand-500 transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-bell"></i> Reminders
+                </button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD PREVIEW WRAPPER -->
+
+        <div class="max-w-6xl mx-auto px-4 relative z-20">
+            <div class="rounded-2xl border border-brand-500/30 bg-white/10 p-2 sm:p-3 shadow-2xl backdrop-blur-xl">
+                <p id="hero-caption" class="text-center text-[11px] sm:text-xs font-medium text-brand-300 pb-2 pt-1 tracking-wide">Dashboard - today's visits, revenue and reminders at a glance</p>
+
+                <!-- Interactive demo simulator of the real PodVet software -->
+                <div id="dashboard-mockup" class="bg-white rounded-xl shadow-xl overflow-hidden text-gray-800 text-left border border-gray-100">
+                    <div class="flex min-h-[440px]">
+                        <!-- Sidebar (real PodVet menu) -->
+                        <aside class="hidden sm:flex w-52 lg:w-56 shrink-0 flex-col bg-white border-r border-gray-200">
+                            <div class="px-4 py-4 border-b border-gray-100 flex items-center gap-2">
+                                <img src="/brand/logo-primary.png" alt="PodVet logo" class="h-7 w-auto object-contain">
+                            </div>
+                            <nav id="demo-sidebar" class="flex-1 py-3 px-3 space-y-0.5 overflow-y-auto max-h-[360px] text-[13px]"></nav>
+                            <div class="px-4 py-3 border-t border-gray-100 text-gray-500 text-[13px] flex items-center gap-3"><i class="fa-solid fa-right-from-bracket w-4"></i> Logout</div>
+                        </aside>
+                        <!-- Main area -->
+                        <div class="flex-1 min-w-0 flex flex-col bg-slate-50">
+                            <div class="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-3">
+                                <h3 id="demo-page-title" class="font-bold text-gray-900 text-sm">Dashboard</h3>
+                                <div class="flex items-center gap-3">
+                                    <div class="relative hidden md:block">
+                                        <input type="text" placeholder="Search patients..." class="bg-gray-50 text-xs pl-3 pr-8 py-1.5 rounded-md text-gray-700 border border-gray-200 w-44 focus:outline-none">
+                                        <i class="fa-solid fa-magnifying-glass absolute right-3 top-2 text-gray-400 text-xs"></i>
+                                    </div>
+                                    <div class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-[11px]">DR</div>
+                                </div>
+                            </div>
+                            <div id="tab-content-container" class="p-4 sm:p-5 overflow-y-auto max-h-[420px]"></div>
+                        </div>
+                    </div>
+                    <div class="text-center text-[10px] text-gray-400 py-1.5 border-t border-gray-100 bg-white pointer-events-none"><i class="fa-solid fa-hand-pointer text-teal-500 mr-1"></i> Demo simulator - click a menu item on the left to explore the screens</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRUST STATS & RATING SECTION -->
+    <section class="bg-white py-12 border-b border-gray-100">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <p class="text-xs sm:text-sm font-semibold text-gray-500 tracking-wide uppercase mb-6">
+                Trusted by veterinary clinics around the world
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-8 sm:gap-16">
+                
+                <!-- Capterra -->
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-shield-halved text-brand-600 text-2xl"></i>
+                    <div class="text-left">
+                        <div class="font-bold text-gray-900 text-sm">Capterra</div>
+                        <div class="text-amber-400 text-xs flex gap-0.5">
+                            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- App Store -->
+                <div class="flex items-center space-x-2">
+                    <i class="fa-brands fa-apple text-gray-900 text-2xl"></i>
+                    <div class="text-left">
+                        <div class="font-bold text-gray-900 text-sm">App Store</div>
+                        <div class="text-amber-400 text-xs flex gap-0.5">
+                            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Google Play -->
+                <div class="flex items-center space-x-2">
+                    <i class="fa-brands fa-google-play text-emerald-600 text-2xl"></i>
+                    <div class="text-left">
+                        <div class="font-bold text-gray-900 text-sm">Google Play</div>
+                        <div class="text-amber-400 text-xs flex gap-0.5">
+                            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- HIGHLIGHT BANNER: SAVE MEDICAL RECORDS 40% FASTER -->
+    <section class="py-16 bg-white" id="features">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="bg-brand-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl relative overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                
+                <!-- Left text content -->
+                <div class="lg:col-span-6 space-y-6">
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                        Save medical records 40% faster.
+                    </h2>
+                    <p class="text-brand-200 text-sm sm:text-base leading-relaxed">
+                        The patient arrives, you run the exam â€” and now the record-keeping marathon begins. In PodVet it takes just 3 steps: pick the treatment, write the prescription, and the invoice is created automatically. E-invoice, e-receipt and e-archive documents are ready with a single click on the same screen; take payment by cash, card or bank transfer and close the visit.
+                    </p>
+                    <div>
+                        <button onclick="openModal('signup')" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-500 text-white font-semibold px-6 py-3 rounded-full text-sm transition shadow-lg">
+                            Try for Free <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right visual: real Records screen -->
+                <div class="lg:col-span-6 bg-white/10 rounded-2xl p-3 border border-brand-400/20 backdrop-blur-md">
+                    <div class="relative block group">
+                        <img src="/landing/records.png" alt="PodVet Medical Records screen" class="rounded-xl shadow-inner w-full h-auto group-hover:opacity-95 transition-opacity">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- CLINICS THAT TRUST US -->
+    <section class="py-12 bg-white border-b border-gray-100">
+        <div class="max-w-6xl mx-auto px-4 text-center">
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Veterinary Clinics That Trust Us</h3>
+            <p class="text-xs text-gray-500 mb-8">More than 400 veterinarians choose PodVet. We'd love to see you among them.</p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-6 items-center opacity-75 grayscale hover:grayscale-0 transition-all">
+                <div class="flex flex-col items-center p-2">
+                    <i class="fa-solid fa-paw text-2xl text-brand-700 mb-1"></i>
+                    <span class="text-xs font-bold text-gray-700">Pet Care Clinic</span>
+                </div>
+                <div class="flex flex-col items-center p-2">
+                    <i class="fa-solid fa-hospital-user text-2xl text-brand-700 mb-1"></i>
+                    <span class="text-xs font-bold text-gray-700">Imperial Vet Hospital</span>
+                </div>
+                <div class="flex flex-col items-center p-2">
+                    <i class="fa-solid fa-cat text-2xl text-brand-700 mb-1"></i>
+                    <span class="text-xs font-bold text-gray-700">Athens Vet Care</span>
+                </div>
+                <div class="flex flex-col items-center p-2">
+                    <i class="fa-solid fa-user-doctor text-2xl text-brand-700 mb-1"></i>
+                    <span class="text-xs font-bold text-gray-700">VetCheck</span>
+                </div>
+                <div class="flex flex-col items-center p-2">
+                    <i class="fa-solid fa-horse text-2xl text-brand-700 mb-1"></i>
+                    <span class="text-xs font-bold text-gray-700">Marradong Animal</span>
+                </div>
+                <div class="flex flex-col items-center p-2">
+                    <i class="fa-solid fa-heart-pulse text-2xl text-brand-700 mb-1"></i>
+                    <span class="text-xs font-bold text-gray-700">Healthy Pet Vet</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI FEATURES & CLIENT RETENTION SECTION -->
+    <section id="ai-section" class="py-20 bg-brand-surface">
+        <div class="max-w-6xl mx-auto px-4 space-y-20">
+            
+            <!-- ROW 1: AI SOAP & VOICE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Text Left -->
+                <div class="lg:col-span-6 space-y-6">
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
+                        Write less, treat more with AI
+                    </h2>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                        Dictate your exam notes by voice and let AI turn them into SOAP format automatically. Get drug-interaction and dosage warnings while prescribing, and have your discharge summaries and referral letters ready in seconds. You focus on the patient â€” observe, examine, treat â€” and leave the paperwork to AI.
+                    </p>
+
+                    <!-- Stats Badges -->
+                    <div class="grid grid-cols-2 gap-4 pt-2">
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">40%</div>
+                            <div class="text-xs text-gray-500">Faster records creation</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">SOAP</div>
+                            <div class="text-xs text-gray-500">Automatic formatting</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Right: Vet Doctor with AI overlay -->
+                <div class="lg:col-span-6 relative">
+                    <div class="bg-white rounded-3xl p-4 shadow-xl border border-brand-100 relative overflow-hidden">
+                        <img src="/landing/records.png" alt="PodVet medical records and AI SOAP notes screen" class="w-full h-80 object-cover object-top rounded-2xl">
+                        
+                        <!-- Floating Glass AI Card -->
+                        <div class="absolute top-8 right-8 glass-card p-4 rounded-2xl shadow-xl max-w-xs border border-brand-200">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-microphone"></i>
+                                </div>
+                                <span class="font-bold text-xs text-brand-900">AI Voice Assistant</span>
+                            </div>
+                            <div class="space-y-1.5 text-[11px] text-gray-700">
+                                <div class="p-1.5 bg-brand-50 rounded border border-brand-100 font-medium text-brand-900">
+                                    <strong>SOAP Generated:</strong> Lethargy, decreased appetite for 2 days.
+                                </div>
+                                <div class="p-1.5 bg-emerald-50 text-emerald-800 rounded font-medium flex items-center gap-1">
+                                    <i class="fa-solid fa-shield-check"></i> Drug Interaction Alert: Clear
+                                </div>
+                                <div class="p-1.5 bg-blue-50 text-blue-800 rounded font-medium">
+                                    Discharge Summary Ready
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ROW 2: STAY CONNECTED & CLIENT COMMUNICATION -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Visual Left -->
+                <div class="lg:col-span-6 order-2 lg:order-1">
+                    <div class="bg-white rounded-3xl p-4 shadow-xl border border-brand-100 relative">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                            
+                            <!-- Phone Mockup -->
+                            <div class="bg-slate-900 text-white p-3 rounded-3xl shadow-2xl border-4 border-slate-800">
+                                <div class="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-3"></div>
+                                <div class="bg-slate-800 p-2 rounded-xl text-center mb-3">
+                                    <img src="/brand/logo-reversed.png" alt="PodVet" class="h-6 w-auto object-contain mx-auto">
+                                    <div class="font-bold text-xs mt-1">PodVet Client</div>
+                                </div>
+                                <div class="space-y-2 text-[10px]">
+                                    <div class="bg-slate-800/90 p-2 rounded-lg text-left">
+                                        <div class="text-brand-300 font-semibold">Vaccine Reminder</div>
+                                        <div class="text-slate-300">Rabies due on Nov 15</div>
+                                    </div>
+                                    <div class="bg-brand-600 p-2 rounded-lg text-center font-bold text-white">
+                                        Book Online Appointment
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Floating Badges -->
+                            <div class="space-y-2">
+                                <div class="bg-brand-50 border border-brand-200 p-3 rounded-xl text-xs font-semibold text-brand-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-comment-sms text-brand-600 text-base"></i> SMS Notifications
+                                </div>
+                                <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs font-semibold text-emerald-900 flex items-center gap-2">
+                                    <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i> WhatsApp Integration
+                                </div>
+                                <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl text-xs font-semibold text-blue-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-bell text-blue-600 text-base"></i> Mobile Push
+                                </div>
+                                <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs font-semibold text-amber-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-chart-line text-amber-600 text-base"></i> Revenue Growth
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text Right -->
+                <div class="lg:col-span-6 space-y-6 order-1 lg:order-2">
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
+                        Stay connected with your clients and grow your revenue
+                    </h2>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                        Reach your clients on every channel with SMS, WhatsApp, email and mobile push notifications. Send automatic vaccination and appointment reminders, and let clients reach you easily with online booking. Strengthen client loyalty with the pet owner mobile app. When your clients don't forget their appointments, your show-up rate â€” and your revenue â€” go up.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-4 pt-2">
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">4 channels</div>
+                            <div class="text-xs text-gray-500">Reach your clients anywhere</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">Fewer</div>
+                            <div class="text-xs text-gray-500">Missed appointments & lost revenue</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- INVENTORY & CLINIC ANALYTICS GRID -->
+    <section class="py-20 bg-brand-surface border-t border-brand-100/60">
+        <div class="max-w-6xl mx-auto px-4 space-y-20">
+            
+            <!-- ROW 3: INVENTORY MANAGEMENT -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Text Left -->
+                <div class="lg:col-span-6 space-y-6">
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
+                        Which products make you money, and which sit on the shelf?
+                    </h2>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                        Track your stock and inventory in real time. After every treatment and sale, stock is deducted automatically, and you're alerted the moment it hits the minimum level. See how much you earn from each pet food and which medication is nearing its expiry date â€” all on one screen. Instead of counting stock, focus on treating your patients.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-4 pt-2">
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">Real-time</div>
+                            <div class="text-xs text-gray-500">Stock and inventory control</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">Clear</div>
+                            <div class="text-xs text-gray-500">Product-level profit visibility</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Right: real Inventory screen -->
+                <div class="lg:col-span-6">
+                    <div class="relative block group">
+                        <img src="/landing/inventory.png" alt="PodVet inventory & stock tracking screen" class="rounded-3xl shadow-xl border border-brand-100 w-full h-auto group-hover:opacity-95 transition-opacity">
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ROW 4: CLINIC REPORTING & EARNINGS -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Visual Left: real Reports screen -->
+                <div class="lg:col-span-6 order-2 lg:order-1">
+                    <div class="relative block group">
+                        <img src="/landing/reports.png" alt="PodVet reports & analytics dashboard" class="rounded-3xl shadow-xl border border-brand-100 w-full h-auto group-hover:opacity-95 transition-opacity">
+                    </div>
+                </div>
+
+                <!-- Text Right -->
+                <div class="lg:col-span-6 space-y-6 order-1 lg:order-2">
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
+                        What's happening at the clinic, and how much are we earning?
+                    </h2>
+                    <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+                        Knowing what's left in the till at the end of the day isn't enough. Which service earns the most, which vet works most efficiently, which hours go empty? With PodVet's reporting dashboard, see your daily, weekly and monthly income and expense analysis on a single screen. Decide where to invest and where to save with data-driven decisions.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-4 pt-2">
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">Real-time</div>
+                            <div class="text-xs text-gray-500">Clinic performance overview</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-brand-100 shadow-sm">
+                            <div class="text-2xl font-extrabold text-brand-900 mb-0.5">Clear</div>
+                            <div class="text-xs text-gray-500">Income, expense & profit analysis</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- INTERACTIVE COMMUNICATION CHANNELS SHOWCASE -->
+    <section class="py-20 bg-white">
+        <div class="max-w-6xl mx-auto px-4">
+            
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight mb-4">
+                    Stay connected with your clients, keep in touch and grow your revenue
+                </h2>
+                
+                <!-- Pill selector buttons -->
+                <div class="flex flex-wrap items-center justify-center gap-2 mt-6">
+                    <button onclick="switchChannel('whatsapp')" id="chan-whatsapp" class="chan-btn px-6 py-2 rounded-full border text-xs font-bold transition border-emerald-600 bg-emerald-50 text-emerald-900">
+                        WhatsApp
+                    </button>
+                    <button onclick="switchChannel('sms')" id="chan-sms" class="chan-btn px-6 py-2 rounded-full border text-xs font-bold transition border-gray-300 text-gray-600 hover:border-brand-500">
+                        SMS
+                    </button>
+                    <button onclick="switchChannel('push')" id="chan-push" class="chan-btn px-6 py-2 rounded-full border text-xs font-bold transition border-gray-300 text-gray-600 hover:border-brand-500">
+                        Mobile Push
+                    </button>
+                    <button onclick="switchChannel('email')" id="chan-email" class="chan-btn px-6 py-2 rounded-full border text-xs font-bold transition border-gray-300 text-gray-600 hover:border-brand-500">
+                        Email
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cards Grid -->
+            <div id="channels-card-container" class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                
+                <!-- WhatsApp Card -->
+                <div class="md:col-span-7 bg-emerald-900 text-white rounded-3xl p-8 flex flex-col justify-between shadow-xl relative overflow-hidden min-h-[260px]">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3">WhatsApp Notifications</h3>
+                        <p class="text-emerald-100 text-sm max-w-md leading-relaxed">
+                            Activate the WhatsApp integration to send your clients notifications automatically. See and reply to the messages your clients send you directly from the PodVet inbox.
+                        </p>
+                    </div>
+                    <div class="self-end mt-6">
+                        <i class="fa-brands fa-whatsapp text-7xl text-emerald-400 opacity-90"></i>
+                    </div>
+                </div>
+
+                <!-- SMS Notification Card -->
+                <div class="md:col-span-5 bg-brand-900 text-white rounded-3xl p-8 flex flex-col justify-between shadow-xl">
+                    <div>
+                        <h3 class="text-2xl font-bold mb-3">SMS Notifications</h3>
+                        <p class="text-brand-200 text-sm leading-relaxed mb-6">
+                            Automatically send important information such as vaccination, appointment and debt reminders to your clients via SMS.
+                        </p>
+                    </div>
+                    
+                    <!-- Inner phone snippet -->
+                    <div class="bg-brand-950 p-4 rounded-2xl border border-brand-700/50 text-center">
+                        <div class="text-xs font-semibold text-brand-300 mb-1">Care for your pets, anywhere, anytime.</div>
+                        <div class="text-[11px] text-gray-300">PodVet automated SMS queue active</div>
+                    </div>
+                </div>
+
+                <!-- Bottom 2 cards -->
+                <div class="md:col-span-6 bg-slate-50 border border-slate-200 rounded-3xl p-6">
+                    <h4 class="text-lg font-bold text-gray-900 mb-2">Mobile Notifications</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">
+                        Automatically send important information such as vaccination, appointment and debt reminders to your clients via mobile push notifications.
+                    </p>
+                </div>
+
+                <div class="md:col-span-6 bg-slate-50 border border-slate-200 rounded-3xl p-6">
+                    <h4 class="text-lg font-bold text-gray-900 mb-2">Email Notifications</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">
+                        Automatically send important information such as vaccination, appointment and debt reminders to your clients via email.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- PODVET PET OWNER MOBILE APP SECTION -->
+    <section class="py-20 hero-gradient bg-particles text-white overflow-hidden">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Left Phone Graphics -->
+                <div class="lg:col-span-6 flex flex-col sm:flex-row items-center justify-center gap-10 lg:gap-8 [perspective:1400px]">
+
+                    <!-- iPhone Mockup -->
+                    <a href="/app" title="Open the live PodVet demo" aria-label="iPhone demo — tap to open the live app"
+                       class="group block w-56 sm:w-60 transition-transform duration-500 [transform:rotateY(-14deg)] hover:[transform:rotateY(-4deg) translateY(-6px)]">
+                        <div class="relative">
+                            <div class="absolute -inset-4 bg-brand-400/30 blur-3xl rounded-[60px] -z-10"></div>
+                            <div class="rounded-[44px] bg-slate-900 p-2.5 shadow-2xl border-t border-white/20">
+                                <div class="rounded-[36px] overflow-hidden bg-white relative">
+                                    <div class="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-5 bg-slate-900 rounded-full z-10 flex items-center justify-end px-2">
+                                        <div class="w-2 h-2 rounded-full bg-brand-400/80"></div>
+                                    </div>
+                                    <img src="/landing/phone-visits.png" alt="PodVet Pet Owner app — upcoming vaccinations and visits on iPhone" class="w-full aspect-[9/19] object-cover group-hover:opacity-95 transition">
+                                </div>
+                                <div class="flex justify-center pt-2 pb-0.5">
+                                    <div class="w-24 h-1 bg-white/40 rounded-full"></div>
+                                </div>
+                            </div>
+                            <p class="text-center text-brand-200 text-xs mt-3 font-semibold tracking-wide"><i class="fa-solid fa-hand-pointer text-brand-300 mr-1"></i>iPhone &middot; tap to open live demo</p>
+                        </div>
+                    </a>
+
+                    <!-- Android Mockup -->
+                    <a href="/app" title="Open the live PodVet demo" aria-label="Android demo — tap to open the live app"
+                       class="group block w-56 sm:w-60 transition-transform duration-500 [transform:rotateY(14deg)] hover:[transform:rotateY(4deg) translateY(-6px)]">
+                        <div class="relative">
+                            <div class="absolute -inset-4 bg-brand-400/30 blur-3xl rounded-[60px] -z-10"></div>
+                            <div class="rounded-[36px] bg-slate-800 p-2.5 shadow-2xl border border-slate-500/40 flex gap-1">
+                                <div class="rounded-[30px] overflow-hidden bg-white relative flex-1">
+                                    <div class="absolute top-3 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-slate-900 rounded-full z-10"></div>
+                                    <img src="/landing/phone-bills.png" alt="PodVet Pet Owner app — invoices and payments on Android" class="w-full aspect-[9/19] object-cover group-hover:opacity-95 transition">
+                                </div>
+                            </div>
+                            <p class="text-center text-brand-200 text-xs mt-3 font-semibold tracking-wide"><i class="fa-solid fa-hand-pointer text-brand-300 mr-1"></i>Android &middot; tap to open live demo</p>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Right Description & Downloads -->
+                <div class="lg:col-span-6 space-y-6 text-center lg:text-left">
+                    <h2 class="text-4xl sm:text-5xl font-extrabold tracking-tight">
+                        PodVet Pet
+                    </h2>
+                    <p class="text-brand-200 text-base leading-relaxed">
+                        Strengthen your clients' connection with your clinic by giving them a single app to easily follow their vaccination schedule, appointments, visit details and invoices.
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-4">
+                        <a href="#" class="inline-flex items-center gap-3 bg-white text-gray-900 px-6 py-3 rounded-2xl font-bold text-sm hover:bg-gray-100 transition shadow-lg">
+                            <i class="fa-brands fa-google-play text-emerald-600 text-xl"></i>
+                            <span>Google Play</span>
+                        </a>
+                        <a href="#" class="inline-flex items-center gap-3 bg-white text-gray-900 px-6 py-3 rounded-2xl font-bold text-sm hover:bg-gray-100 transition shadow-lg">
+                            <i class="fa-brands fa-apple text-gray-900 text-xl"></i>
+                            <span>AppStore</span>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- EXPLORE ALL FEATURES ACCORDION GRID -->
+    <section class="py-20 bg-slate-50 border-t border-b border-gray-200">
+        <div class="max-w-6xl mx-auto px-4">
+            
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight mb-3">
+                    Explore All Features
+                </h2>
+                <p class="text-sm text-gray-600">
+                    Join 400+ veterinarians who switched to PodVet.
+                </p>
+                <a href="/demo" class="inline-flex items-center gap-2 mt-5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm px-6 py-3 rounded-full transition shadow-lg transform hover:scale-105">
+                    <i class="fa-solid fa-circle-play"></i> Open Live Demo
+                </a>
+            </div>
+
+            <!-- 3 Column Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                
+                <!-- COLUMN 1 -->
+                <div class="space-y-3">
+                    <!-- Expanded Card -->
+                    <div class="bg-white p-4 rounded-xl border border-brand-200 shadow-sm">
+                        <div class="flex items-center justify-between font-bold text-xs text-brand-900 cursor-pointer">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-calendar-check text-brand-600"></i> Appointment Management</span>
+                            <i class="fa-solid fa-chevron-up text-xs text-brand-500"></i>
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-2 leading-relaxed">
+                            View all appointments on one calendar, prevent conflicts and manage the day plan more neatly. Make operations more controlled with per-vet scheduling.
+                        </p>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-user-clock text-gray-500"></i> Per-Vet Calendar and Shift Management</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Manage vet schedules, shift swaps, and on-call rotations effortlessly.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-syringe text-gray-500"></i> Vaccination Tracking & Reminders</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Automated SMS & WhatsApp reminders for pet vaccination schedules.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-address-book text-gray-500"></i> Client & Patient Records</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Complete pet history, ownership records, and contact details in one click.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-notes-medical text-gray-500"></i> Medical Records</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Digital SOAP notes, exam histories, prescriptions, and lab attachments.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMN 2 -->
+                <div class="space-y-3">
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-mobile-screen text-gray-500"></i> Use from Mobile, Tablet and Computer</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Cloud access from any device with automatic real-time sync.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-boxes-packing text-gray-500"></i> Product & Inventory Management</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Real-time stock deduction, minimum stock alerts, and expiration warnings.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-receipt text-gray-500"></i> Invoices, Payments & Account Tracking</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Generate e-invoices, process card/cash payments, and track outstanding balances.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-credit-card text-gray-500"></i> One-Click Payment Record</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Instant checkout flow integrated right inside patient exam screens.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-cash-register text-gray-500"></i> Free POS Integration</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Connect physical card readers and payment terminals seamlessly.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUMN 3 -->
+                <div class="space-y-3">
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-square-phone text-gray-500"></i> Pet Owner Mobile App</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Branded mobile app for pet owners to view records and book online.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-chart-pie text-gray-500"></i> Reporting and Analysis</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Detailed daily, weekly, and monthly clinic profit/loss reports.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-coins text-gray-500"></i> Financial Reports</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Comprehensive tax, accounting, and revenue analysis dashboard.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-users text-gray-500"></i> Client Analysis</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Track client retention rates, average visit values, and loyalty metrics.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm cursor-pointer hover:border-brand-300 transition" onclick="toggleAccordion(this)">
+                        <div class="flex items-center justify-between font-semibold text-xs text-gray-800">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-shield-virus text-gray-500"></i> Vaccine & Preventive Care Reports</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-gray-400"></i>
+                        </div>
+                        <div class="accordion-content text-[11px] text-gray-500 pt-2">
+                            Monitor clinic-wide vaccination compliance rates across all patients.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <!-- INTEGRATIONS SHOWCASE -->
+    <section id="integrations" class="py-16 bg-white">
+        <div class="max-w-5xl mx-auto px-4 text-center">
+            
+            <div class="bg-slate-50 border border-slate-200 rounded-3xl p-8 shadow-sm space-y-6">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Integrations</h2>
+                <p class="text-xs sm:text-sm text-gray-500 max-w-xl mx-auto">
+                    With PodVet's integrations, you can bring together all the systems in your clinic.
+                </p>
+
+                <div class="flex flex-wrap items-center justify-center gap-8 pt-4 text-gray-600 font-bold text-sm sm:text-base">
+                    <span class="flex items-center gap-1 text-red-500"><i class="fa-solid fa-comments"></i> Twilio</span>
+                    <span class="flex items-center gap-1 text-orange-500"><i class="fa-solid fa-circle-nodes"></i> Infobip</span>
+                    <span class="flex items-center gap-1 text-blue-600"><i class="fa-solid fa-envelope"></i> Mutlucell</span>
+                    <span class="flex items-center gap-1 text-emerald-600"><i class="fa-brands fa-whatsapp"></i> WhatsApp Business</span>
+                    <span class="flex items-center gap-1 text-sky-600"><i class="fa-solid fa-plug"></i> Beko</span>
+                    <span class="flex items-center gap-1 text-indigo-600"><i class="fa-solid fa-token"></i> Token</span>
+                    <span class="flex items-center gap-1 text-cyan-600"><i class="fa-solid fa-cash-register"></i> Ã–deal</span>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- 1-MONTH FREE TRIAL BANNER CARD -->
+    <section class="py-12 bg-white" id="pricing">
+        <div class="max-w-5xl mx-auto px-4">
+            <div class="cta-gradient rounded-3xl p-12 text-center text-white shadow-2xl relative overflow-hidden bg-particles">
+                <h2 class="text-3xl sm:text-4xl font-extrabold mb-3">Try Free for 1 Month</h2>
+                <p class="text-brand-200 text-sm mb-8">1-month free trial, no card required. Use a referral code at signup and get 50% off your first invoice.</p>
+
+                <button onclick="openModal('signup')" class="bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm px-8 py-3.5 rounded-full shadow-xl transition-all transform hover:scale-105">
+                    Try for Free
+                </button>
+
+                <div class="text-[11px] text-brand-300 mt-6 flex items-center justify-center gap-4">
+                    <span>No credit card required</span>
+                    <span>â€¢</span>
+                    <span>GDPR compliant</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-black text-white pt-16 pb-12 border-t border-gray-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-8 pb-12 border-b border-gray-800">
+                
+                <!-- Col 1: Brand Info (FIXED: single, non-overlapping logo) -->
+                <div class="col-span-2 space-y-4">
+                    <div class="flex items-center">
+                        <img src="/brand/logo-reversed.png" alt="PodVet" class="h-10 w-auto object-contain">
+                    </div>
+
+                    <div>
+                        <button onclick="openModal('signup')" class="bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs px-5 py-2.5 rounded-full transition shadow">
+                            Try for Free
+                        </button>
+                    </div>
+
+                    <p class="text-xs text-gray-400 leading-relaxed pt-2">
+                        MithatpaÅŸa Mah. 503 Sokak No:10/2<br />
+                        Menderes, Ä°zmir, TÃ¼rkiye
+                    </p>
+
+                    <p class="text-xs text-gray-400">
+                        support@podvet.com<br />
+                        +90 552 895 30 15
+                    </p>
+
+                    <div class="flex items-center space-x-3 text-gray-400 text-sm pt-2">
+                        <a href="#" class="hover:text-white transition"><i class="fa-brands fa-x-twitter"></i></a>
+                        <a href="#" class="hover:text-white transition"><i class="fa-brands fa-facebook"></i></a>
+                        <a href="#" class="hover:text-white transition"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" class="hover:text-white transition"><i class="fa-brands fa-linkedin"></i></a>
+                    </div>
+                </div>
+
+                <!-- Col 2: Solutions -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-white">Solutions</h4>
+                    <ul class="space-y-2 text-xs text-gray-400">
+                        <li><a href="/solutions/veterinary-ai" class="hover:text-white transition">Veterinary AI</a></li>
+                        <li><a href="/solutions/solo-practitioners" class="hover:text-white transition">Solo Practitioners</a></li>
+                        <li><a href="/solutions/midsized-clinics" class="hover:text-white transition">Midsized Clinics</a></li>
+                        <li><a href="/solutions/animal-hospitals" class="hover:text-white transition">Hospitals</a></li>
+                        <li><a href="/solutions/mobile-vets" class="hover:text-white transition">Mobile Veterinarians</a></li>
+                        <li><a href="/solutions/data-migration" class="hover:text-white transition">Data Migration</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Features -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-white">Features</h4>
+                    <ul class="space-y-2 text-xs text-gray-400">
+                        <li><a href="/features/appointments" class="hover:text-white transition">Appointments</a></li>
+                        <li><a href="/features/vaccinations" class="hover:text-white transition">Vaccinations</a></li>
+                        <li><a href="/features/client-records" class="hover:text-white transition">Client Records</a></li>
+                        <li><a href="/features/medical-records" class="hover:text-white transition">Medical Records</a></li>
+                        <li><a href="/features/inventory" class="hover:text-white transition">Inventory</a></li>
+                        <li><a href="/features/reporting" class="hover:text-white transition">Reporting</a></li>
+                        <li><a href="/features/messaging" class="hover:text-white transition">SMS & WhatsApp</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Resources -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-white">Resources</h4>
+                    <ul class="space-y-2 text-xs text-gray-400">
+                        <li><a href="/blog" class="hover:text-white transition">Blog</a></li>
+                        <li><a href="/faq" class="hover:text-white transition">Frequently Asked Questions</a></li>
+                        <li><a href="/about" class="hover:text-white transition">About Us</a></li>
+                        <li><a href="/contact" class="hover:text-white transition">Contact</a></li>
+                        <li><a href="/privacy" class="hover:text-white transition">Privacy Policy</a></li>
+                        <li><a href="/terms" class="hover:text-white transition">Terms of Use</a></li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Bottom Copyright -->
+            <div class="pt-8 text-xs text-gray-500 text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-4">
+                <p>Copyright Â© 2018â€“2026 PodVet. All rights reserved.</p>
+                <div class="flex space-x-4">
+                    <a href="/privacy" class="hover:underline">Privacy</a>
+                    <a href="/terms" class="hover:underline">Terms</a>
+                    <a href="/privacy" class="hover:underline">Cookies</a>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- FLOATING CHAT BOT -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+        <button id="chat-toggle" aria-label="Open PodVet assistant" class="relative w-14 h-14 md:w-[60px] md:h-[60px] bg-gradient-to-br from-brand-500 to-brand-900 hover:from-brand-400 hover:to-brand-800 text-white rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-110 active:scale-95 border-2 border-white/60">
+            <img src="/landing/bot-logo.png" alt="PodVet assistant" class="w-10 h-10 md:w-11 md:h-11 object-cover rounded-full shadow-inner">
+            <span class="absolute top-0.5 right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full animate-pulse"></span>
+        </button>
+
+        <!-- Chat Window -->
+        <div id="chat-window" class="hidden absolute bottom-[76px] right-0 w-[min(22rem,calc(100vw-2rem))] bg-white rounded-2xl shadow-2xl border border-gray-200 text-gray-800 overflow-hidden text-xs flex flex-col max-h-[70vh]">
+            <div class="bg-brand-900 text-white px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <img src="/landing/bot-logo.png" alt="PodVet" class="w-9 h-9 rounded-full object-cover shadow-md border border-white/30">
+                    <div>
+                        <div class="font-bold leading-tight">PodVet Assistant</div>
+                        <div class="text-[10px] text-brand-300 leading-tight">English &amp; Roman Urdu &middot; replies instantly</div>
+                    </div>
+                </div>
+                <button id="chat-close" class="text-brand-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="chat-messages" class="flex-1 p-3 space-y-3 overflow-y-auto bg-slate-50 min-h-[220px]">
+                <div class="flex justify-start">
+                    <div class="bg-white border border-gray-100 p-2.5 rounded-2xl rounded-tl-none max-w-[85%] shadow-sm">
+                        <p class="leading-relaxed text-gray-700"><b>Hello! Welcome to PodVet.</b><br>I&#39;m the PodVet assistant. Ask me anything about the platform in English or Roman Urdu &mdash; features, pricing, free trial, appointments, contact info and more. Example: &quot;pricing kya hai?&quot;</p>
+                    </div>
+                </div>
+                <div id="chat-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="p-2 border-t bg-white flex gap-2 items-center">
+                <input id="chat-input" type="text" autocomplete="off" placeholder="Ask in English or Roman Urdu..." class="w-full bg-slate-100 border-none rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-300">
+                <button id="chat-send" class="bg-brand-600 hover:bg-brand-700 text-white w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            <div class="text-center pb-1.5 pt-0.5 bg-white text-[9px] text-gray-400 border-t border-gray-100">PodVet knowledge base &middot; every page, feature &amp; plan</div>
+        </div>
+    </div>
+
+    <!-- DEMO TOAST FEEDBACK -->
+    <div id="demo-toast">
+        <i class="fa-solid fa-circle-info text-brand-400"></i>
+        <span id="demo-toast-msg"></span>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Mobile Menu toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Hero screenshot switcher â€” real PodVet screen captures
+        // Demo toast â€” feedback shown in place, nothing redirects
+        function showDemo(msg) {
+            const toast = document.getElementById('demo-toast');
+            const msgEl = document.getElementById('demo-toast-msg');
+            if (msgEl) msgEl.textContent = msg;
+            if (!toast) return;
+            toast.classList.add('show');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove('show'), 2800);
+        }
+
+// ===== PodVet demo simulator: real screenshots + real sidebar (auto-managed block) =====
+// Interactive demo simulator of the real PodVet software (real sidebar +
+        // real screenshots of every page). Click a menu item to switch screens.
+        const DEMO_NAV = [
+            { key: 'dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
+            { key: 'appointments', label: 'Appointments', icon: 'fa-calendar-check' },
+            { key: 'clients', label: 'Clients', icon: 'fa-user-group' },
+            { key: 'records', label: 'Medical Records', icon: 'fa-notes-medical' },
+            { key: 'patients', label: 'Patients', icon: 'fa-dog' },
+            { key: 'boarding', label: 'Boarding', icon: 'fa-house-chimney-window' },
+            { key: 'quick-bill', label: 'Quick Bill', icon: 'fa-bolt' },
+            { key: 'employees', label: 'Employees', icon: 'fa-user-tie' },
+            { key: 'services', label: 'Services', icon: 'fa-briefcase-medical' },
+            { key: 'grooming', label: 'Grooming', icon: 'fa-scissors' },
+            { key: 'inventory', label: 'Inventory', icon: 'fa-boxes-stacked' },
+            { key: 'vendors', label: 'Vendors', icon: 'fa-handshake' },
+            { key: 'expenses', label: 'Expenses', icon: 'fa-money-bill-wave' },
+            { key: 'billing', label: 'Product Billing', icon: 'fa-file-invoice-dollar' },
+            { key: 'payments', label: 'Payments', icon: 'fa-credit-card' },
+            { key: 'coupons', label: 'Coupons', icon: 'fa-tags' },
+            { key: 'forms', label: 'Forms', icon: 'fa-file-lines' },
+            { key: 'reports', label: 'Reports', icon: 'fa-chart-line' },
+            { key: 'referral', label: 'Referral', icon: 'fa-share-nodes', href: '/loyalty-card.html' },
+            { key: 'settings', label: 'Settings', icon: 'fa-gear' },
+        ];
+
+        // Nav key -> screenshot file (route names differ from a couple of labels)
+        const SCREEN_FILE = {
+            expenses: 'daily-expense',
+        };
+
+        const PILL_TO_SCREEN = {
+            records: 'records', calendar: 'appointments', invoices: 'payments', reminders: 'dashboard',
+        };
+
+        const DEMO_CAPTIONS = {
+            dashboard: 'Dashboard - today\'s visits, revenue and reminders at a glance',
+            appointments: 'Appointments - per-vet calendar, bookings and due vaccinations',
+            clients: 'Clients - owners, contact details and their pets',
+            records: 'Medical Records - SOAP exam notes, prescriptions and patient history',
+            patients: 'Patients - every pet registered at the clinic',
+            boarding: 'Boarding - cages, feeding and medication schedules',
+            'quick-bill': 'Quick Bill - fast counter checkout for products and services',
+            employees: 'Employees - vets, staff and their access roles',
+            services: 'Services - the treatments and prices you offer',
+            grooming: 'Grooming - grooming appointments and grooming team',
+            inventory: 'Inventory - stock levels and profit per product',
+            vendors: 'Vendors - products supplied, purchase price and settlements',
+            expenses: 'Expenses - daily costs, categories and totals',
+            billing: 'Product Billing - product invoices and sales',
+            payments: 'Payments - settle appointments, products, expenses and quick bills',
+            coupons: 'Coupons - discount codes and their usage',
+            forms: 'Forms - consent and intake templates',
+            reports: 'Reports - income, expense and profit analysis',
+            referral: 'Referral - invite clinics and earn rewards',
+            settings: 'Settings - clinic profile, branding and preferences',
+        };
+
+        function screenImage(key) {
+            const item = DEMO_NAV.filter(function (n) { return n.key === key; })[0] || DEMO_NAV[0];
+            const img = document.createElement('img');
+            img.className = 'w-full h-auto';
+            img.alt = 'PodVet ' + item.label + ' screenshot';
+            img.onerror = function () {
+                const d = document.createElement('div');
+                d.className = 'p-10 text-center text-gray-400 text-xs';
+                d.textContent = 'Preview unavailable';
+                if (img.parentNode) img.parentNode.replaceChild(d, img);
+            };
+            img.src = '/landing/demo/' + (SCREEN_FILE[key] || key) + '.png';
+            return img;
+        }
+
+        function buildSidebar() {
+            const nav = document.getElementById('demo-sidebar');
+            if (!nav) return;
+            nav.innerHTML = DEMO_NAV.map(function (item) {
+                const go = item.href
+                    ? 'window.open(\'' + item.href + '\', \'_blank\'); showDemo(\'' + item.label + '\');'
+                    : 'setScreen(\'' + item.key + '\'); return false;';
+                return '<a href="#" onclick="' + go + '" data-screen="' + item.key + '" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-gray-600 hover:bg-gray-50"><i class="fa-solid ' + item.icon + ' w-4 text-teal-600"></i><span>' + item.label + '</span></a>';
+            }).join('');
+        }
+
+        function setScreen(key) {
+            const item = DEMO_NAV.filter(function (n) { return n.key === key; })[0] || DEMO_NAV[0];
+            const container = document.getElementById('tab-content-container');
+            if (container) {
+                container.innerHTML = '';
+                container.appendChild(screenImage(key));
+            }
+            const title = document.getElementById('demo-page-title');
+            if (title) title.textContent = item.label;
+
+            document.querySelectorAll('#demo-sidebar a').forEach(function (a) {
+                const active = a.getAttribute('data-screen') === key;
+                a.className = 'flex items-center gap-2.5 px-3 py-2 rounded-lg ' + (active
+                    ? 'bg-teal-50 text-teal-600 font-semibold'
+                    : 'text-gray-600 hover:bg-gray-50');
+            });
+
+            document.querySelectorAll('.hero-tab-btn').forEach(function (btn) {
+                const pillKey = PILL_TO_SCREEN[btn.id.slice(4)] || '';
+                const active = pillKey === key;
+                btn.className = 'hero-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm flex items-center gap-2 transition-all' + (active
+                    ? ' font-semibold bg-brand-800/90 text-white border border-brand-400/50 shadow-md'
+                    : ' font-medium bg-brand-950/60 text-brand-200 hover:text-white border border-brand-800/60 hover:border-brand-500');
+            });
+
+            const caption = document.getElementById('hero-caption');
+            if (caption && DEMO_CAPTIONS[key]) caption.textContent = DEMO_CAPTIONS[key];
+            showDemo(item.label);
+        }
+
+        function switchTab(tabKey) {
+            setScreen(PILL_TO_SCREEN[tabKey] || tabKey);
+        }
+
+        buildSidebar();
+        setScreen('dashboard');
+
+        // Channel Selector Toggle
+        function switchChannel(channel) {
+            const btns = document.querySelectorAll('.chan-btn');
+            btns.forEach(b => {
+                b.className = 'chan-btn px-6 py-2 rounded-full border text-xs font-bold transition border-gray-300 text-gray-600 hover:border-brand-500';
+            });
+
+            const activeBtn = document.getElementById(`chan-${channel}`);
+            if (activeBtn) {
+                activeBtn.className = 'chan-btn px-6 py-2 rounded-full border text-xs font-bold transition border-emerald-600 bg-emerald-50 text-emerald-900';
+            }
+        }
+
+        // Accordion Toggle Logic
+        function toggleAccordion(element) {
+            const content = element.querySelector('.accordion-content');
+            const icon = element.querySelector('.fa-chevron-down, .fa-chevron-up');
+            
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                if (icon) {
+                    icon.classList.remove('fa-chevron-up');
+                    icon.classList.add('fa-chevron-down');
+                }
+            } else {
+                // Close all others first
+                document.querySelectorAll('.accordion-content').forEach(c => c.classList.remove('open'));
+                document.querySelectorAll('.accordion-item i').forEach(i => {
+                    i.classList.remove('fa-chevron-up');
+                    i.classList.add('fa-chevron-down');
+                });
+
+                content.classList.add('open');
+                if (icon) {
+                    icon.classList.remove('fa-chevron-down');
+                    icon.classList.add('fa-chevron-up');
+                }
+            }
+        }
+
+        // Modal Handler - the landing page has no in-page modal left; every call
+        // navigates to the app's own login or signup screen. Referral codes are
+        // entered as an optional field on the signup form itself.
+        function openModal(type) {
+            window.location.href = (type === 'login') ? '/app' : '/signup';
+        }
+
+        // Dynamic brand color: reuses the landing tailwind config's --brand-*
+        // CSS variables so the whole page follows the clinic's saved color.
+        (function pvBrandSync() {
+            var SLOTS = ['50','100','200','300','400','500','600','700','800','900','950'];
+            var L_DELTA = { 50: 30, 100: 26, 200: 22, 300: 17, 400: 11, 500: 0, 600: -8, 700: -14, 800: -20, 900: -26, 950: -33 };
+
+            function hexToHsl(hex) {
+                hex = (hex || '').replace('#', '');
+                if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+                var r = parseInt(hex.slice(0, 2), 16) / 255,
+                    g = parseInt(hex.slice(2, 4), 16) / 255,
+                    b = parseInt(hex.slice(4, 6), 16) / 255;
+                var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2, d = max - min;
+                if (d) {
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    switch (max) {
+                        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                        case g: h = (b - r) / d + 2; break;
+                        case b: h = (r - g) / d + 4; break;
+                    }
+                    h *= 60;
+                }
+                return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
+            }
+
+            function hslToRgb(h, s, l) {
+                s /= 100; l /= 100;
+                var c = (1 - Math.abs(2 * l - 1)) * s, hp = h / 60, x = c * (1 - Math.abs((hp % 2) - 1));
+                var r = 0, g = 0, b = 0;
+                if (hp >= 0 && hp < 1) { r = c; g = x; }
+                else if (hp < 2) { r = x; g = c; }
+                else if (hp < 3) { g = c; b = x; }
+                else if (hp < 4) { g = x; b = c; }
+                else if (hp < 5) { r = x; b = c; }
+                else { r = c; b = x; }
+                var m = l - c / 2;
+                r = Math.round((r + m) * 255); g = Math.round((g + m) * 255); b = Math.round((b + m) * 255);
+                return r + ' ' + g + ' ' + b;
+            }
+
+            function applyBrand(hex) {
+                var hsl = hexToHsl(hex);
+                var s = Math.max(55, hsl.s);
+                var root = document.documentElement;
+                SLOTS.forEach(function (slot) {
+                    var ll = Math.max(6, Math.min(98, hsl.l + L_DELTA[slot]));
+                    root.style.setProperty('--brand-' + slot, hslToRgb(hsl.h, s, ll));
+                });
+                root.style.setProperty('--brand-dark', hslToRgb(hsl.h, s, Math.max(6, Math.min(90, hsl.l - 38))));
+                root.style.setProperty('--brand-surface', hslToRgb(hsl.h, s, Math.max(88, Math.min(98, hsl.l + 22))));
+            }
+
+            function refresh() {
+                fetch('/api/public/branding', { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (d && d.brandColor) applyBrand(d.brandColor);
+                    })
+                    .catch(function () {});
+            }
+
+            refresh();
+            setInterval(refresh, 30000);
+        })();
+    </script>
+    <script src="/landing/chatbot.js"></script>
+</body>
+</html>
