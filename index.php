@@ -2,6 +2,8 @@
 
 require __DIR__.'/inc/Db.php';
 require __DIR__.'/inc/Rpc.php';
+require __DIR__.'/inc/Pdf.php';
+require __DIR__.'/inc/Clinic.php';
 
 $path = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';

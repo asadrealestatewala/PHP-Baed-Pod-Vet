@@ -61,7 +61,7 @@ final class Db
         'boarding_care_log', 'boarding_medications', 'notifications', 'client_accounts',
     );
 
-    const SCHEMA_VERSION = 1;
+    const SCHEMA_VERSION = 2;
 
     /**
      * One-time upgrade of an existing database:
@@ -100,15 +100,48 @@ final class Db
             }
             unset(self::$columns[$table]);
         }
+        // Columns added after the first release, as table => list of (column, type).
         $extra = array(
-            'expenses' => array('date', 'TEXT'),
-            'boarding_medications' => array('interval_minutes', 'INTEGER'),
+            'expenses' => array(array('date', 'TEXT')),
+            'boarding_medications' => array(array('interval_minutes', 'INTEGER')),
+            'appointments' => array(
+                array('first_time_fee', 'REAL DEFAULT 0'), array('sub_services', 'TEXT'),
+                array('billing_status', 'VARCHAR(20)'), array('billing_status_manual', 'INTEGER DEFAULT 0'),
+            ),
+            'billing' => array(
+                array('bill_type', 'VARCHAR(20)'), array('coupon_discount', 'REAL DEFAULT 0'),
+                array('manual_discount', 'REAL DEFAULT 0'), array('boarding_stay_id', 'INTEGER'),
+                array('notes', 'TEXT'),
+            ),
+            'billing_items' => array(array('item_type', 'VARCHAR(20)')),
+            'appointment_products' => array(array('created_at', 'VARCHAR(30)')),
         );
-        foreach ($extra as $table => $col) {
-            if (in_array($table, $existing, true) && !in_array($col[0], self::columns($table), true)) {
-                $pdo->exec('ALTER TABLE `'.$table.'` ADD COLUMN `'.$col[0].'` '.$col[1]);
-                unset(self::$columns[$table]);
+        foreach ($extra as $table => $cols) {
+            if (!in_array($table, $existing, true)) {
+                continue;
             }
+            foreach ($cols as $col) {
+                if (!in_array($col[0], self::columns($table), true)) {
+                    $pdo->exec('ALTER TABLE `'.$table.'` ADD COLUMN `'.$col[0].'` '.$col[1]);
+                    unset(self::$columns[$table]);
+                }
+            }
+        }
+        $id = self::isSqlite() ? 'id INTEGER PRIMARY KEY AUTOINCREMENT' : 'id INT AUTO_INCREMENT PRIMARY KEY';
+        // Every payment taken against a bill, so part payments keep their history.
+        $pdo->exec('CREATE TABLE IF NOT EXISTS pv_payments ('.$id.', clinic_id INTEGER NOT NULL, billing_id INTEGER NOT NULL,
+            amount DECIMAL(12,2) NOT NULL DEFAULT 0, payment_mode VARCHAR(40), created_by INTEGER, created_at VARCHAR(30))');
+        // Supplies used during an appointment (stock out, not billed).
+        $pdo->exec('CREATE TABLE IF NOT EXISTS pv_inventory_usage ('.$id.', clinic_id INTEGER NOT NULL, appointment_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL, quantity DECIMAL(12,2) NOT NULL DEFAULT 0, created_by INTEGER, created_at VARCHAR(30))');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS pv_soap_tests ('.$id.', clinic_id INTEGER NOT NULL, soap_note_id INTEGER NOT NULL,
+            test_name VARCHAR(255) NOT NULL)');
+        // Bills paid before this upgrade carry their full payment as one entry.
+        if (in_array('billing', $existing, true)) {
+            $pdo->exec("INSERT INTO pv_payments (clinic_id, billing_id, amount, payment_mode, created_at)
+                SELECT clinic_id, id, amount_paid, payment_mode, created_at FROM billing
+                WHERE amount_paid > 0 AND id NOT IN (SELECT billing_id FROM pv_payments)");
+            $pdo->exec("UPDATE billing SET bill_type = CASE WHEN appointment_id IS NOT NULL THEN 'APPOINTMENT' ELSE 'POS' END WHERE bill_type IS NULL");
         }
         if ($row === null) {
             self::run('INSERT INTO pv_meta (meta_key, meta_value) VALUES (?, ?)', array('schema_version', (string) self::SCHEMA_VERSION));

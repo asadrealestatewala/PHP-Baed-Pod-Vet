@@ -248,6 +248,13 @@ final class Rpc
         $first = isset($args[0]) ? $args[0] : null;
         $second = isset($args[1]) ? $args[1] : null;
 
+        if ($user !== null) {
+            $handled = ClinicRpc::handle($channel, $args, $body, $user);
+            if ($handled !== ClinicRpc::SKIP) {
+                return $handled;
+            }
+        }
+
         switch ($channel) {
             case 'login':
                 return self::login($args);
@@ -664,12 +671,12 @@ final class Rpc
         return array('success' => true, 'message' => 'Profile updated successfully', 'user' => self::localUser($row));
     }
 
-    private static function isPrivileged(array $user)
+    public static function isPrivileged(array $user)
     {
         return in_array($user['membership_role'], self::PRIVILEGED, true);
     }
 
-    private static function requirePrivileged(array $user)
+    public static function requirePrivileged(array $user)
     {
         if (!self::isPrivileged($user)) {
             throw new RpcError('Only the clinic owner or an admin can do this.');
@@ -802,7 +809,7 @@ final class Rpc
 
     // ---------------------------------------------------------------- branding and settings
 
-    private static function settingsRow($clinicId)
+    public static function settingsRow($clinicId)
     {
         return Db::one('SELECT * FROM clinic_settings WHERE clinic_id = ? ORDER BY id LIMIT 1', array($clinicId));
     }
@@ -826,7 +833,7 @@ final class Rpc
         return array('success' => true, 'data' => $s, 'settings' => $s);
     }
 
-    private static function saveBranding(array $args, array $user)
+    public static function saveBranding(array $args, array $user)
     {
         self::requirePrivileged($user);
         $p = isset($args[0]) && is_array($args[0]) ? $args[0] : array();
@@ -845,13 +852,13 @@ final class Rpc
         return array('success' => true, 'message' => 'Branding updated', 'user' => self::localUser($row));
     }
 
-    private static function setting(array $user, $key, $default)
+    public static function setting(array $user, $key, $default)
     {
         $row = Db::one('SELECT meta_value FROM pv_meta WHERE meta_key = ?', array('clinic:'.$user['clinic_id'].':'.$key));
         return $row === null ? $default : $row['meta_value'];
     }
 
-    private static function saveSetting(array $user, $key, $value)
+    public static function saveSetting(array $user, $key, $value)
     {
         $k = 'clinic:'.$user['clinic_id'].':'.$key;
         if (Db::one('SELECT meta_key FROM pv_meta WHERE meta_key = ?', array($k))) {
@@ -864,7 +871,7 @@ final class Rpc
     // ---------------------------------------------------------------- generic CRUD
 
     /** Drop unknown and protected columns from client data. */
-    private static function cleanData($table, array $data)
+    public static function cleanData($table, array $data)
     {
         foreach (self::PROTECTED_COLUMNS as $c) {
             unset($data[$c]);
@@ -886,7 +893,7 @@ final class Rpc
     }
 
     /** Refuse references to rows that belong to another clinic. */
-    private static function checkReferences($table, array $data, array $user)
+    public static function checkReferences($table, array $data, array $user)
     {
         foreach (self::REFERENCES as $col => $refTable) {
             if (!array_key_exists($col, $data) || $data[$col] === null || $data[$col] === '' || $refTable === $table) {
@@ -898,7 +905,7 @@ final class Rpc
         }
     }
 
-    private static function requireRow($table, $id, array $user)
+    public static function requireRow($table, $id, array $user)
     {
         $row = Db::one('SELECT * FROM `'.$table.'` WHERE id = ? AND clinic_id = ?', array($id, $user['clinic_id']));
         if ($row === null) {
@@ -908,7 +915,7 @@ final class Rpc
     }
 
     /** @return array{0:int,1:int} page, limit */
-    private static function paging($p)
+    public static function paging($p)
     {
         $p = is_array($p) ? $p : array();
         $page = isset($p['page']) && (int) $p['page'] > 0 ? (int) $p['page'] : 1;
@@ -924,7 +931,7 @@ final class Rpc
         return array($page, min($limit, 1000));
     }
 
-    private static function generic($op, $table, array $opts, $first, $second, array $args, array $user)
+    public static function generic($op, $table, array $opts, $first, $second, array $args, array $user)
     {
         $cid = $user['clinic_id'];
         $alias = array_key_exists($table, self::ID_ALIASES) ? self::ID_ALIASES[$table] : null;
@@ -1087,7 +1094,7 @@ final class Rpc
         return array('success' => false, 'message' => 'Unsupported operation');
     }
 
-    private static function listResponse($table, array $rows, $key)
+    public static function listResponse($table, array $rows, $key)
     {
         $out = array('success' => true, 'data' => $rows, 'total' => count($rows), 'page' => 1, 'totalPages' => 1);
         $out[$table] = $rows;
@@ -1114,7 +1121,7 @@ final class Rpc
      * Add the "<entity>_id" alias the screens read, plus the client and pet
      * names for rows that reference them.
      */
-    private static function enrich(array $rows, $alias = null)
+    public static function enrich(array $rows, $alias = null)
     {
         if ($rows === array()) {
             return $rows;
@@ -1148,7 +1155,7 @@ final class Rpc
         return $rows;
     }
 
-    private static function byId($table, array $ids)
+    public static function byId($table, array $ids)
     {
         if ($ids === array()) {
             return array();

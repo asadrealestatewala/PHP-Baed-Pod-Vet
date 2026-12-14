@@ -722,7 +722,7 @@ removeAppointmentPrediscount: (data) => invoke('remove-appointment-prediscount',
           var bytes = new Uint8Array(bin.length);
           for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           var blob = new Blob([bytes], {
-            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            type: result.mimeType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           });
           var url = URL.createObjectURL(blob);
           var a = document.createElement('a');
@@ -860,6 +860,50 @@ removeAppointmentPrediscount: (data) => invoke('remove-appointment-prediscount',
       }
     } catch (_) {}
     return Promise.resolve({ success: true });
+  };
+
+  // Printing in a browser: the server returns the slip, summary or report
+  // as a PDF and the browser opens it, where the normal print dialog works.
+  // Physical receipt printers are not reachable from a web page.
+  function __openPdfBytes(data, download) {
+    if (!data || typeof data.length !== 'number') return false;
+    var blob = new Blob([data], { type: 'application/pdf' });
+    var url = URL.createObjectURL(blob);
+    if (download) {
+      var a = document.createElement('a');
+      a.href = url; a.download = download; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } else {
+      window.open(url, '_blank');
+    }
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    return true;
+  }
+  ['printPOSSlip', 'printLabSlip', 'boardingPrintConsentForm', 'boardingPrintDailySummary',
+   'boardingPrintHospitalizationSummary', 'boardingPrintCheckoutInvoice', 'downloadExpensePDF'].forEach(function (name) {
+    var original = window.electronAPI[name];
+    if (!original) return;
+    window.electronAPI[name] = function () {
+      return Promise.resolve(original.apply(window.electronAPI, arguments)).then(function (result) {
+        if (result && result.success && result.data) {
+          __openPdfBytes(result.data, name === 'downloadExpensePDF' ? (result.fileName || 'expenses.pdf') : null);
+          try { delete result.data; } catch (_) {}
+        }
+        return result;
+      });
+    };
+  });
+  window.electronAPI.printFilledForm = function (pdfDataUri) {
+    try {
+      var uri = typeof pdfDataUri === 'string' ? pdfDataUri : (pdfDataUri && pdfDataUri.pdfDataUri);
+      var bin = atob(String(uri).split(',')[1] || '');
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      __openPdfBytes(bytes, null);
+      return Promise.resolve({ success: true });
+    } catch (err) {
+      return Promise.resolve({ success: false, error: 'Could not open the form for printing' });
+    }
   };
 
   function __rewriteFileUris(root) {
